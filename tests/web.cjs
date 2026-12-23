@@ -1,0 +1,46 @@
+const {chromium}=require('playwright-core'), assert=require('node:assert/strict')
+;(async()=>{
+const server=require('node:http').createServer((req,res)=>{res.setHeader('Content-Type','text/html');res.end(require('node:fs').readFileSync('index.html'))}).listen(0,'127.0.0.1');const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH})
+try{
+const p=await browser.newPage({viewport:{width:1380,height:920},reducedMotion:'reduce'})
+p.setDefaultTimeout(3000)
+let errors=[]
+p.on('pageerror',e=>{console.log(e.message);errors.push(e)})
+await p.goto('http://127.0.0.1:'+server.address().port)
+const sel=id=>p.locator('#'+id)
+await sel('count').getByText('1 / 544').waitFor()
+if(process.env.PREVIEW)await p.screenshot({path:process.env.PREVIEW})
+await sel('next').click()
+assert.equal(await sel('count').textContent(),'2 / 544')
+await sel('agent').selectOption('Engineering')
+assert.equal(await p.locator('#feed button').count(),32)
+await sel('incident').click()
+await sel('problem').fill('Build stopped')
+await sel('action').fill('Check cache')
+await p.getByText("Progress by role").click()
+await sel('progress-QA').fill('Ran suite')
+await p.locator('form .primary').click()
+await sel('ledger').getByText(/Build stopped/).waitFor()
+await p.reload()
+await sel('ledger').getByText(/Build stopped/).waitFor()
+await sel('step').click()
+await sel('finish').click()
+await sel('incident').click()
+await sel('case').selectOption({index:1})
+await sel('status').selectOption('resolved')
+await sel('action').fill('Verified cache')
+await p.locator('form .primary').click()
+await sel('ledger').getByText(/resolved/).waitFor()
+for(const id of ['text','backup','save','briefExport']){
+ const dl=p.waitForEvent('download')
+ await sel(id).click()
+ const d=await dl
+ assert.equal(await d.failure(),null)
+ if(id==='backup'){await sel('file').setInputFiles(await d.path())}
+}
+await p.setViewportSize({width:390,height:840})
+assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+assert.deepEqual(errors,[])
+console.log('Browser checks passed')
+}finally{server.close();await browser.close()}
+})()

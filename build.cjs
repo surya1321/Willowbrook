@@ -1,0 +1,5 @@
+const fs=require('node:fs')
+const read=file=>fs.readFileSync(file,'utf8')
+const core=read('core.js')
+fs.writeFileSync('office.cjs',core+'\n'+read('cli.js'))
+fs.writeFileSync('index.html',read('shell.html')+'\n<script>\n'+[core,read('art.js'),read('ui.js')].join('\n')+'\n</script></body></html>\n')

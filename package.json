@@ -1,0 +1,13 @@
+{
+  "name":"willowbrook-office",
+  "private":true,
+  "version":"1.0.0",
+  "engines":{"node":">=22"},
+  "scripts":{
+    "build":"node build.cjs",
+    "test":"node --test core.test.cjs",
+    "test:web":"node tests/web.cjs",
+    "daily":"node daily.cjs"
+  },
+  "devDependencies":{"playwright-core":"1.66.1"}
+}

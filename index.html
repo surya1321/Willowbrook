@@ -1,0 +1,988 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Willowbrook • Daily office</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f8f5e8;color:#203d39;font:15px/1.52 system-ui}main{max-width:1480px;margin:auto;padding:22px 3vw}header,nav,.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header{justify-content:space-between;border-bottom:2px solid #cdd4c1;padding-bottom:16px}h1,h2,p{margin:0}h1{font:bold 26px monospace;letter-spacing:-1.4px}h1:before{content:'◆';color:#ea7348;margin-right:10px}h2{font-size:21px;line-height:1.35;margin:6px 0 14px}b,small,label,summary{font:bold 12px/1.5 monospace;letter-spacing:.3px}small{color:#426852}button,input,select,textarea{font:600 14px system-ui;border:1px solid #a6baae;background:#fffef7;color:inherit;padding:9px 12px;border-radius:7px;max-width:100%}button,select,summary{cursor:pointer}button{box-shadow:0 2px #a7b7a4}button:hover{background:#e6f1d0}.primary{background:#205747;color:white;box-shadow:0 2px #143d31}.primary:hover{background:#31755d}button:disabled{opacity:.5;cursor:default}section{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,26%);gap:20px}article,aside{min-width:0}canvas{display:block;width:100%;image-rendering:pixelated;border:3px solid #264842;border-radius:10px;cursor:pointer}aside,.panel,dialog{background:#fffdf4;border:2px solid #c9d5be;border-radius:12px;padding:16px;color:inherit}aside select,textarea,dialog input,dialog select{width:100%}p,pre{white-space:pre-wrap;overflow-wrap:anywhere;margin:10px 0 16px}#feed{height:310px;overflow:auto;margin-top:10px}#feed button{text-align:left;width:100%;margin:0 0 6px;font-weight:400;overflow-wrap:anywhere;box-shadow:none}#feed b{display:block;color:#236450}.row{margin:12px 0}.row input{flex:1;min-width:100px;accent-color:#216149}dialog{width:min(550px,95vw)}dialog::backdrop{background:#132b2590}textarea,input{font-weight:400}form>*{display:block;margin-bottom:9px}#brief{margin:18px 0;overflow-wrap:anywhere}#speech{max-height:180px;overflow:auto}#mind{max-height:180px;overflow:auto}details{margin:14px 0}summary{font-size:14px}#error,#notice{color:#9f351c}#clock{margin-right:auto}.panel .row:first-child{margin-top:0}pre{font:14px/1.6 monospace}#carry{width:auto}#chat{background:#fff;border:2px solid #39465a;padding:12px;box-shadow:inset 0 0 0 3px #e6e4cc;border-radius:6px;margin-bottom:18px}#chat h2{font:700 17px monospace}#chat p{margin:6px 0}#ledger p{border-left:4px solid #d38b46;padding-left:10px}#mode{letter-spacing:1px}#decision{margin:16px 0;font-weight:600}#timeline input{padding:0}
+@media(max-width:940px){section{grid-template-columns:1fr}aside{grid-row:2}main{padding:12px}button,select{padding:8px}h2{font-size:18px}#timeline{gap:6px}#timeline input{min-width:55px}#feed{height:245px}#chat{margin-top:12px}h1{font-size:23px}.panel{padding:10px}nav{gap:6px}}
+</style></head><body><main>
+<header><h1>Willowbrook</h1><nav><button id="save">↓ Journal.md</button><button id="backup">↓ State</button><button id="open" class="primary">+ New brief</button></nav></header>
+<div id="brief"><small id="mode"></small><h2 id="goal"></h2></div><div id="notice" role="alert"></div>
+<section><article><canvas width="640" height="384" aria-label="Pixel town. Select a character or use the agent selector."></canvas>
+<div class="row" id="timeline"><button id="play">Play</button><button id="prev" aria-label="Previous">◀</button><button id="next" aria-label="Next">▶</button><input type="range" min="0" value="0" aria-label="Message" id="seek"><b id="count"></b></div>
+<div class="panel"><div class="row"><b id="clock"></b><button id="step">+ 2 hours</button><button id="finish">Finish day</button></div>
+<div class="row"><select aria-label="Agent" id="who"></select><input id="note" maxlength="300" placeholder="Update or memory search" aria-label="Update or search"><button id="tell">Tell agent</button><button id="query">Recall</button></div>
+<p id="mind"></p><small id="storage"></small></div>
+<div id="decision"></div><details open><summary>Daily digest</summary><pre id="digest"></pre><button id="text">↓ Text update</button> <button id="briefExport">↓ brief.json</button></details>
+<details open><summary>Historian · incident log</summary><div id="ledger"></div><button id="incident">Record or resolve in next brief</button></details>
+<details><summary>Load a saved town (.json)</summary><input id="file" type="file" accept=".json"></details></article>
+<aside><div id="chat"><small id="round"></small><h2 id="pair"></h2><p id="speech"></p></div><label for="agent">MEETING TRANSCRIPT</label><select id="agent"></select><div id="feed"></div><button id="more">More messages</button></aside></section>
+<dialog><form><h2>Daily meeting</h2><label><input type="checkbox" id="carry" checked> Carry memories and incidents forward</label>
+<label>Goal<input name="goal" required></label><label>Software work<textarea name="engineering" rows="2"></textarea></label><label>MS plans<textarea name="ms" rows="2"></textarea></label><details><summary>MS deadlines & funding</summary><label>One per line · name | YYYY-MM-DD | cost | confirmed aid | missing documents<textarea name="programs" rows="3" placeholder="Program A | 2028-01-15 | 50000 | 10000 | CV"></textarea></label></details><label>Evidence and notes<textarea name="notes" rows="2"></textarea></label>
+<details><summary>Budget & expenses</summary><label>Currency<input name="currency" maxlength="3" required></label><label>Limit<input name="limit" required></label><label>Items · one name and amount per line<textarea name="expenses" rows="4"></textarea></label></details>
+<details id="record"><summary>Incident or resolution</summary><select id="case" aria-label="Incident"></select><select id="kind" aria-label="Type"><option>blocker</option><option>failure</option><option>pause</option></select><select id="owner" aria-label="Owner"></select><input id="problem" aria-label="What happened" placeholder="What happened?"><input id="action" aria-label="Next step" placeholder="Next action or verified fix"><select id="status" aria-label="Status"><option>open</option><option>resolved</option></select></details>
+<details><summary>Progress by role</summary><div id="updates"></div></details>
+<p id="error" role="alert"></p><div class="row"><button class="primary">Run meeting</button><button type="button" id="close">Cancel</button></div></form></dialog></main>
+
+<script>
+// Shared by the standalone town and the daily runner. Only run() can request AI advice.
+const sample = {
+  goal: 'Prepare a portfolio release and plan MS applications',
+  programs: '',
+  engineering: 'Portfolio API · Handle duplicate form submissions',
+  ms: 'MS in Computer Science · Compare systems programs for the next intake',
+  notes: 'Example estimates only. Confirm fees and dates with each university.',
+  currency: 'INR', limit: '10000', expenses: 'Hosting 900\nApplications 6200\nTranscripts 1000'
+}
+
+const roles = ['Chief','Research','Accounts','Budget','Risk','Strategy','Operations','Scheduling',
+  'Communications','Review','Engineering','QA','DevOps','Admissions','Funding','Applications','Historian']
+const sites = ['Town Hall','Library','Treasury','Treasury','Library','Town Hall','Workshop','Workshop',
+  'Studio','Studio','Lab','Lab','Lab','Campus','Campus','Campus','Archive']
+const duties = ['set priorities','verify sources','reconcile receipts','protect reserves','check blockers',
+  'compare alternatives','assign tasks','sequence milestones','draft an update','verify decisions',
+  'define a small code change','design regression tests','prepare a rollback','verify program requirements',
+  'compare funding gaps','prepare application materials','follow up on unresolved incidents']
+
+function compact(text,limit=160) {
+  const line=text.trim().replace(/\s+/g,' ')
+  return line.length<=limit ? line : line.slice(0,limit-1)+'…'
+}
+
+function cents(value) {
+  const s=String(value).trim()
+  if (!['string','number'].includes(typeof value) || !/^\d{1,10}(\.\d{1,2})?$/.test(s))
+    throw Error('Use positive amounts or zero, with up to two decimal places.')
+  return Math.round(Number(s)*100)
+}
+
+function validateIncident(item) {
+  if(!item || typeof item.id!=='string' || !/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/.test(item.id))
+    throw Error('Use a short incident ID such as DEV-12.')
+  if(!['failure','pause','blocker'].includes(item.kind) || !roles.includes(item.owner) ||
+     !['open','resolved'].includes(item.status))
+    throw Error('Check the incident type, role and status for '+item.id)
+  for(const key of ['text','next']){
+    if(typeof item[key]!=='string' || !item[key].trim() || item[key].length>2000)
+      throw Error('Supply a description and a next step or resolution for '+item.id)
+  }
+}
+
+// Empty or omitted input never closes an incident. A repeated unchanged update is idempotent.
+function incidentLedger(prior,changes,day) {
+  if(!Array.isArray(prior)||!Array.isArray(changes))throw Error('Incidents must be a list.')
+  const ledger=new Map()
+  for(const item of prior){
+    validateIncident(item)
+    if(ledger.has(item.id)||!Array.isArray(item.history)||!item.history.length)
+      throw Error('Invalid incident history in saved state.')
+    for(const snapshot of item.history){
+      validateIncident({...snapshot,id:item.id})
+      if(!Number.isInteger(snapshot.day)||snapshot.day<1||snapshot.day>=day)throw Error('Invalid incident timeline.')
+    }
+    ledger.set(item.id,item)
+  }
+  const seen=new Set()
+  for(const item of changes){
+    validateIncident(item)
+    const {id,kind,owner,text,next,status}=item
+    if(seen.has(id))throw Error('Duplicate incident ID '+id)
+    seen.add(id)
+    const previous=ledger.get(id)
+    const entry={kind,owner,text:text.trim(),next:next.trim(),status}
+    if(previous && Object.keys(entry).every(k=>previous[k]===entry[k])) continue
+    const history=previous?.history || []
+    history.push({day,...entry})
+    ledger.set(id,{id,...entry,history})
+  }
+  return [...ledger.values()]
+}
+
+// One program per line. Dates are local calendar dates, compared at UTC midnight.
+function programList(raw,today){
+ if(typeof raw!=='string'||raw.length>20000)throw Error('Use a text list of programs.')
+ const date=s=>{
+   if(!/^\d{4}-\d{2}-\d{2}$/.test(s)||!Number.isFinite(Date.parse(s))||
+      new Date(s).toISOString().slice(0,10)!==s)throw Error('Use a valid calendar date in YYYY-MM-DD format.')
+   return Date.parse(s)
+ }
+ const now=date(today)
+ return raw.split(/\r?\n/).filter(x=>x.trim()).map(row=>{
+   const fields=row.split('|').map(x=>x.trim())
+   const [name,deadline,cost,confirmed,missing]=fields
+   if(fields.length!==5||!name||!missing)throw Error('Each program needs name | deadline | full cost | confirmed funding | missing documents.')
+   return {name,deadline,days:(date(deadline)-now)/86400000,gap:Math.max(0,cents(cost)-cents(confirmed)),missing}
+ }).sort((a,b)=>a.days-b.days)
+}
+
+async function run(input, advise, previous=null) {
+  const {goal,notes='',expenses='',currency,limit,engineering='',ms='',updates={},incidents=[]}=input
+  if(![goal,notes,expenses,currency,engineering,ms].every(v=>typeof v==='string'&&v.length<=20000)
+     || !goal.trim() || !/^[A-Z]{3}$/.test(currency))throw Error('Enter a goal, a three-letter currency code and text fields up to 20,000 characters.')
+  if(input.event!=null&&(!roles.includes(input.event.to)||typeof input.event.text!=='string'||!input.event.text.trim()))
+    throw Error('Invalid event. Choose a role and a message.')
+  if(!updates||typeof updates!=='object'||Array.isArray(updates)||
+     Object.entries(updates).some(([name,text])=>!roles.includes(name)||typeof text!=='string'||text.length>2000))
+    throw Error('Updates must map role names to text of at most 2,000 characters.')
+  if(previous && (!Number.isSafeInteger(previous.day)||previous.day<1||
+    !roles.every(name=>{
+      const a=previous.people?.[name]
+      return a&&a.contacts&&Number.isFinite(a.pressure)&&Array.isArray(a.stream)&&a.stream.length<=160&&
+        a.stream.every(m=>m&&typeof m.text==='string'&&Number.isSafeInteger(m.id)&&Number.isFinite(m.last)&&
+          Number.isFinite(m.time)&&Number.isFinite(m.weight)&&Array.isArray(m.refs))
+    })))throw Error('Load a saved state with all 17 agents.')
+  // Access times are changed by recall. Never alter the caller’s previous snapshot.
+  if(previous)previous=structuredClone(previous)
+  const ledger=incidentLedger(previous?.incidents??[],incidents,(previous?.day||0)+1)
+  const open=ledger.filter(x=>x.status==='open')
+  const cap=cents(limit)
+  const money=n=>currency+' '+(n/100).toFixed(2)
+  const lines=s=>s.split(/\r?\n/).map(x=>x.trim()).filter(Boolean)
+  const rows=lines(expenses).map(line=>{
+    const m=line.match(/^(.+?)\s+(\S+)$/)
+    if(!m) throw Error('Each expense needs a name and amount.')
+    return {name:m[1],cost:cents(m[2])}
+  })
+  if(rows.length>500)throw Error('Maximum 500 expenses per run.')
+  const now=new Date()
+  const today=input.asOf||new Date(now.getTime()-now.getTimezoneOffset()*60000).toISOString().slice(0,10)
+  const list=programList(input.programs??'',today)
+  const target=list.find(x=>x.days>=0)||list.at(-1)
+  const due=target?target.name+' · '+target.deadline+' · '+(target.days<0?'passed, verify next intake':target.days===0?'due today':target.days+' days left'):''
+  const outputs={}, handoffs=[]
+  async function agent(name, from, job, work) {
+    const inbox={}
+    for(const sender of from){
+      if(!outputs[sender])throw Error('Missing report from '+sender)
+      inbox[sender]=outputs[sender]
+      handoffs.push({from:sender,to:name})
+    }
+    const report=work(inbox)
+    report.update=updates[name]?.trim() || ''
+    const owned=open.filter(x=>x.owner===name)
+    report.assigned=owned.map(x=>x.id)
+    if(owned.length)report.priority=owned[0].id+' · '+compact(owned[0].next)
+    if(previous)report.history=recall(previous.people[name],goal+' '+job,previous.day*24+9)
+    if(advise)report.advice=await advise(name,job,goal,inbox,report)
+    outputs[name]=report
+  }
+  await agent("Chief", [], "Define success and scope.",
+    ()=>({goal, ceiling:money(cap), summary:goal}))
+  await agent("Research", ["Chief"], "Identify evidence gaps in the supplied notes.",
+    ()=>{const facts=[...new Set(lines(notes))]
+      return {facts, summary:facts.length ? facts.join(" • ") : "Collect at least one source or quote."}})
+  await agent("Accounts", ["Chief"], "Check line items and possible duplicates.",
+    ()=>{
+      const total=rows.reduce((s,r)=>s+r.cost,0)
+      const duplicates=new Set(rows.map(r=>r.name.toLowerCase())).size<rows.length
+      return {rows,total,duplicates,summary:rows.length+" items · "+money(total)+
+        (duplicates ? " · Check repeated names" : "")}
+    })
+  await agent("Budget", ["Accounts","Chief"], "Suggest cost controls within the ceiling.",
+    ({Accounts:a})=>{
+      const balance=cap-a.total
+      const largest=a.rows.slice().sort((x,y)=>y.cost-x.cost)[0]
+      return {balance,summary:money(Math.abs(balance))+(balance<0?" over budget":" available")+
+        (largest?" · Largest item is "+largest.name+" ("+money(largest.cost)+")":"")}
+    })
+  await agent("Risk", ["Budget","Research","Accounts"], "Rank unresolved risks.",
+    ({Budget:b,Research:r,Accounts:a})=>{
+      const flags=open.map(x=>x.owner+" · "+x.id+" · "+compact(x.next,90))
+      for(const item of list)if(item.days<=7)flags.push(item.name+' · '+(item.days<0?'deadline passed, verify next intake':'deadline within seven days, check documents'))
+      if (b.balance<0) flags.push("Cut "+money(-b.balance)+" from costs")
+      if (!a.rows.length) flags.push("Confirm cost estimates")
+      if (a.duplicates) flags.push("Reconcile repeated items")
+      if (!r.facts.length) flags.push("Gather evidence")
+      if (b.balance>=0 && b.balance<cap*.1) flags.push("Review the reserve below 10%")
+      return {flags,summary:flags.join(" · ")||"No automatic flags. Verify quotes before committing."}
+    })
+  await agent("Strategy", ["Chief","Risk","Research"], "Compare two feasible approaches.",
+    ({Risk:r,Chief:c})=>({summary:r.flags.length?"Resolve first — "+r.flags[0]:"Plan a small pilot for “"+c.goal+"”"}))
+  await agent("Operations", ["Strategy","Accounts","Risk"], "Assign practical next steps.",
+    ({Strategy:s,Accounts:a})=>({summary:[s.summary,...a.rows.map(r=>"Confirm "+r.name)].join(" → ")}))
+  await agent("Scheduling", ["Operations","Risk"], "Sequence milestones and dependencies.",
+    ({Operations:o,Risk:r})=>({summary:"First session · "+o.summary+
+      (r.flags.length?" → Recheck risks before scheduling":" → Set pilot date")}))
+  await agent("Communications", ["Scheduling","Chief","Budget"], "Draft an internal update for review.",
+    ({Chief:c,Budget:b,Scheduling:s})=>({summary:[c.goal,b.summary,s.summary].join("\n")}))
+  await agent('Review', ['Chief','Risk','Operations'], 'Separate reported work from decisions still requiring verification.',
+    ({Risk:r,Operations:o})=>({summary:r.flags.length?'Needs review · '+r.summary:'Ready for planning · '+o.summary}))
+  const feature=compact(engineering),program=compact(ms)
+  await agent('Engineering',['Chief','Risk'],'Propose one testable change and its acceptance criteria.',
+    ()=>({feature,summary:feature?'Define acceptance criteria and reproduce on a branch · '+feature:'Choose the repository, change and expected behavior.'}))
+  await agent('QA',['Engineering','Risk'],'Design a failing-first test and a regression check.',
+    ()=>({summary:feature?'For '+feature+', test a valid request, invalid data and a repeated request. Record expected and observed results.':'Request a test scenario and baseline results from Engineering.'}))
+  await agent('DevOps',['Engineering','QA'],'Outline the release gate and recovery path.',
+    ()=>({summary:feature?'Require a green build for '+feature+'. Verify a staging smoke test and capture the prior release for rollback.':'Identify a staging target and rollback owner.'}))
+  await agent('Admissions',['Chief','Research'],'List the next verification task for the intended degree.',
+    ()=>({program,list,asOf:today,summary:target?due+' · Verify the official deadline and time zone.':program?'Check prerequisites and dates on the official program page · '+program:'Choose an MS field, location and intake before shortlisting programs.'}))
+  await agent('Funding',['Admissions','Budget'],'Identify funding gaps without assuming any award.',
+    ({Budget:b})=>({summary:target?target.name+' · Funding gap '+money(target.gap)+' after confirmed aid.':program?'Check tuition, living costs and assistantship deadlines for '+program+'. Current brief only · '+b.summary:'Estimate the degree budget separately from office expenses.'}))
+  await agent('Applications',['Admissions','Funding','Scheduling'],'Prioritize application documents and letters.',
+    ()=>({summary:target?target.name+' · Outstanding materials: '+target.missing:program?'For '+program+', confirm transcript format, ask referees for availability and draft a statement around one project.':'Gather transcript, CV and referee contacts while choosing a program.'}))
+  await agent('Historian',['Risk','Review','QA','DevOps','Applications'],'Track failures, blockers and pauses. Require explicit resolution.',
+    ()=>({count:ledger.length,open:open.length,
+      summary:open.length?open.length+' open · '+open.slice(0,3).map(x=>[x.id,x.kind,x.owner,compact(x.text,70),'→',compact(x.next,70)].join(' ')).join(' / '):
+        'No open incidents reported. '+ledger.length+' resolved on record.'}))
+  const result=await meeting(input,outputs,handoffs,advise)
+  result.world=startDay(result,previous,ledger)
+  result.digest=dailyText(result)
+  return result
+}
+
+function dailyText(r){
+  const open=r.world.incidents.filter(x=>x.status==='open')
+  const target=r.outputs.Admissions.list?.length
+  const progress=roles.filter(n=>r.outputs[n].update)
+  return [
+    'Willowbrook · '+compact(r.input.goal,90),
+    r.decision.summary+' · '+compact(r.outputs.Budget.summary,85),
+    progress.length?'Reported · '+progress.slice(0,4).map(n=>n+' — '+compact(r.outputs[n].update,68)).join(' / ')+
+      (progress.length>4?' (+'+(progress.length-4)+' in journal)':''):'No completed work reported.',
+    'Dev · '+compact(r.outputs.Engineering.priority||r.outputs.Engineering.summary,125),
+    'MS · '+compact(r.outputs.Admissions.priority||r.outputs.Admissions.summary,125),
+    ...(target?[compact(r.outputs.Funding.summary,110),compact(r.outputs.Applications.summary,110)]:[]),
+    'Incidents · '+open.length+' open'+(open.length?' · '+open[0].owner+' '+open[0].id+' — '+compact(open[0].next,95):''),
+    'Next · '+compact(r.decision.next.split(' → ')[0],125)
+  ].join('\n')
+}
+
+async function meeting(input,outputs,handoffs,advise){
+  const messages=[],replies={},received={}
+  const send=(round,from,to,body)=>messages.push({id:messages.length+1,round,from,to,body})
+  const body=r=>[r.update?'Reported · '+compact(r.update,240):null,
+    r.priority?'Priority · '+r.priority:null,compact(r.summary,350),r.advice,
+    r.history?.length?'Earlier context · '+compact(r.history[0].text,130):null].filter(Boolean).join('\n')
+  for(const from of roles)
+    for(const to of roles)if(from!==to)send(1,from,to,body(outputs[from]))
+
+  // Each role responds after all reports arrive. The question addresses a specific sender's dependency.
+  const requests={
+    Chief:'confirm which outcome takes precedence',Research:'share the source and retrieval date',
+    Accounts:'flag unsupported costs',Budget:'confirm the remaining reserve',Risk:'name the highest unresolved risk',
+    Strategy:'compare the fallback option',Operations:'assign the next action',Scheduling:'confirm the dependency order',
+    Communications:'separate reported facts from plans',Review:'identify the evidence needed for sign-off',
+    Engineering:'provide the affected module and expected behavior',QA:'share the regression result',
+    DevOps:'confirm the rollback target',Admissions:'provide the official deadline link',
+    Funding:'distinguish guaranteed funds from pending applications',Applications:'confirm missing documents',
+    Historian:'carry open items forward until their owners confirm closure'
+  }
+  for(const [i,name] of roles.entries()){
+    const inbox=Object.fromEntries(messages.filter(m=>m.round===1&&m.to===name).map(m=>[m.from,m.body]))
+    if(Object.keys(inbox).length!==roles.length-1)throw Error('Incomplete inbox')
+    const response={summary:outputs[name].priority || 'Plan · '+duties[i]+'.'}
+    if(advise)response.advice=await advise(name,
+      'Review all peer reports. Identify a dependency and propose a practical next step.',input.goal,inbox,response)
+    replies[name]=response
+    for(const [to,note] of Object.entries(inbox)){
+      const issue=outputs[to].priority
+      const question=issue?'report the outcome of '+issue:requests[to]
+      send(2,name,to,to+', please '+question+'.\nRegarding “'+compact(note,100)+'” · '+body(response))
+    }
+  }
+  for(const name of roles)
+    received[name]=messages.filter(m=>m.round===2&&m.to===name).map(m=>m.id)
+  const issues=outputs.Risk.flags
+  const decision={
+    summary:issues.length?'Hold for review':'Proceed to planning only',
+    basis:issues.length?issues:['All automatic checks passed. Quotes still need verification.'],
+    next:issues.length?issues.join(' → ')+' → Run the team again':outputs.Operations.summary
+  }
+  if(advise)decision.advice=await advise('Chief',
+    'Summarize responses, dissent, owners and next steps. Preserve the decision.',input.goal,replies,decision)
+  return {time:new Date().toISOString(),mode:advise?'AI assisted':'Offline rules',
+    input,outputs,handoffs,messages,replies,received,decision}
+}
+
+function markdown(r){
+  const block=value=>String(value).replace(/\r\n?/g,'\n').split('\n').map(s=>'    '+s).join('\n')
+  const a=['# Willowbrook daily meeting',r.time+' · '+r.mode,'## Digest',block(r.digest),
+    '## Recommendation',r.decision.summary,...(r.world?.caution?[block(r.world.caution)]:[]),
+    '### Basis',block(r.decision.basis.join('\n')),'### Next steps',block(r.decision.next)]
+  if(r.decision.advice)a.push('### Chief’s assessment',block(r.decision.advice))
+  a.push('## Daily check-in', 'Reported work comes from the brief. Plans and AI advice need verification.')
+  for(const name of roles){
+    const report=r.outputs[name]
+    a.push('### '+name,block('Reported · '+(report.update||'No update supplied')+'\n'+
+      'Briefing · '+report.summary+'\nNext · '+(report.priority||r.replies[name].summary)))
+  }
+  a.push('## Incident history')
+  if(!r.world.incidents.length)a.push('No incidents recorded.')
+  for(const item of r.world.incidents){
+    a.push('### '+item.id+' · '+item.status)
+    for(const e of item.history)a.push(block('Day '+e.day+' · '+e.owner+' · '+e.kind+' · '+e.status+
+      '\n'+e.text+'\n'+(e.status==='resolved'?'Resolution':'Next')+' · '+e.next))
+  }
+  a.push("## Original brief",block(JSON.stringify(r.input,null,2)),
+    "## 1. Prepare reports","Amounts in the computed reports use hundredths of a currency unit.")
+  for(const [name,report] of Object.entries(r.outputs)){
+    const sources=r.handoffs.filter(m=>m.to===name).map(m=>m.from)
+    a.push("### "+name,"Inputs from "+(sources.join(", ")||"the user"),block(JSON.stringify(report,null,2)))
+  }
+  for(const round of [1,2]){
+    a.push(round===1?"## 2. Share reports":"## 3. Respond to teammates")
+    for(const m of r.messages.filter(x=>x.round===round))
+      a.push("### "+m.id+". "+m.from+" → "+m.to,block(m.body))
+  }
+  a.push("## 4. Confirm reply delivery")
+  for(const [name,ids] of Object.entries(r.received)) a.push(name+" received messages "+ids.join(", "))
+  a.push("## Design decisions",
+    "- Each agent sees all peer reports before replying. This keeps the speaking order from changing the evidence available.",
+    "- A 10% reserve triggers review when the remaining balance falls below it. This is a configurable planning assumption.",
+    "- Automatic checks determine the recommendation. AI comments are advisory. No purchases are executed. Notification delivery is handled separately.",
+    "- This record contains the brief and reports. Keep it private.")
+  return a.join("\n\n")+"\n\n"+(r.world?journal(r.world):"")
+}
+function recall(agent,q,time,count=3){
+ const words=s=>new Set(s.toLowerCase().match(/[\p{L}\p{N}]+/gu)||[])
+ const query=words(q)
+ const rows=agent.stream.map(m=>{
+   const w=words(m.text)
+   const similar=[...w].filter(x=>query.has(x)).length/Math.sqrt((w.size||1)*(query.size||1))
+   return {m,v:[.995**(time-m.last),m.weight,similar]}
+ })
+ const ranges=[0,1,2].map(i=>{
+   const values=rows.map(r=>r.v[i])
+   return [Math.min(...values),Math.max(...values)]
+ })
+ for(const r of rows)r.score=r.v.reduce((s,v,i)=>s+(v-ranges[i][0])/(ranges[i][1]-ranges[i][0]||1),0)
+ return rows.sort((a,b)=>b.score-a.score||b.m.id-a.m.id).slice(0,count).map(({m,score})=>{
+   m.last=time
+   return {id:m.id,text:m.text,score:+score.toFixed(3)}
+ })
+}
+function observe(a,time,type,text,weight,refs=[]){
+ const record={id:(a.stream.at(-1)?.id||0)+1,time,last:time,type,text:compact(text,400),weight,refs}
+ a.stream.push(record)
+ if(a.stream.length>160)a.stream.shift()
+ a.pressure+=weight
+ return record
+}
+function reflect(a,time){
+ if(a.pressure<35)return
+ const evidence=recall(a,a.duty+' '+a.focus,time)
+ const finding=a.alert?'Escalate the reported change before proceeding.':
+   a.blocked?'Resolve the flagged constraint before I '+a.duty+'.':'I can '+a.duty+' with the current evidence.'
+ observe(a,time,'reflection',finding+' Evidence: '+evidence[0].text.split(' Evidence: ').at(-1).slice(0,115),9,evidence.map(e=>e.id))
+ a.pressure=0
+}
+function startDay(report,previous,incidents=[]){
+ const day=(previous?.day||0)+1,time=(day-1)*24+9
+ const people=previous?.people||{}
+ const world={day,time,step:0,people,events:[],incidents,goal:report.input.goal}
+ roles.forEach((name,i)=>{
+   const a=people[name]??={stream:[],pressure:0,contacts:{},duty:duties[i]}
+   a.site=sites[i];a.focus=world.goal;a.blocked=!!report.outputs.Risk.flags.length
+   delete a.alert
+   delete a.latest
+   const reportForRole=report.outputs[name]
+   a.task=reportForRole.priority||a.duty
+   const old=a.stream.filter(m=>m.type==='reflection').at(-1)
+   a.plan=['Prepare to '+a.duty,'Exchange evidence','Check dependencies','Review the decision']
+   if(old&&a.blocked)a.plan[0]='Revisit prior concerns and '+a.duty
+   if(reportForRole.priority)a.plan[0]=reportForRole.priority
+   if(reportForRole.update)observe(a,time,'progress',reportForRole.update,8)
+   for(const item of incidents){
+     if(name!=='Historian'&&item.owner!==name)continue
+     if(item.history.at(-1).day===day||item.status==='open')
+       observe(a,time,'incident',item.id+' '+item.status+' '+item.text+' '+item.next,10)
+   }
+   observe(a,time,'plan',world.goal+' — '+a.plan.join(' → '),6,old?[old.id]:[])
+   observe(a,time,'report',report.outputs[name].summary,7)
+   for(const m of report.messages.filter(m=>m.to===name))
+     observe(a,time,'message',m.from+' #'+m.id+' '+m.body.slice(0,240),m.from==='Risk'?7:2)
+   observe(a,time,'decision',report.decision.summary+' — '+report.decision.basis.join(' / '),9)
+   reflect(a,time)
+ })
+ return world
+}
+function tell(world,name,text){
+ if(!roles.includes(name)||typeof text!=='string'||!text.trim()) throw Error('Choose an agent and enter a notice.')
+ if(world.step>=4)throw Error('This day is finished.')
+ const a=world.people[name]
+ world.caution='Pause for verification. '+name+' received an update. Confirm it and revise the next brief.'
+ a.alert={origin:name,text:text.trim().slice(0,300),time:world.time}
+ observe(a,world.time,'intervention',a.alert.text,10)
+ a.plan[world.step]='Investigate '+a.alert.text
+ a.task=a.plan[world.step]
+ world.events.push('User → '+name+' · '+world.time%24+':00 · '+a.alert.text)
+}
+function advance(world){
+ if(world.step>=4)return
+ const slot=world.step++,time=world.time+=2
+ const agents=world.people
+ const prior=Object.fromEntries(roles.map(n=>[n,{task:agents[n].task,alert:agents[n].alert}]))
+ roles.forEach((name,i)=>{
+   const a=agents[name]
+   a.site=[sites[i],i%2?'Library':'Workshop','Town Hall',sites[i]][slot]
+ })
+ for(const name of roles){
+   const a=agents[name]
+   const nearby=roles.filter(n=>n!==name&&agents[n].site===a.site)
+   if(!nearby.length){
+     a.task=a.plan[slot]
+     a.latest='Solo work · '+a.site
+     observe(a,time,'action',a.task,6)
+     world.events.push(time%24+':00 · '+a.site+' · '+name+' · '+a.task)
+     reflect(a,time)
+     continue
+   }
+   const source=nearby.filter(n=>prior[n].alert).sort((x,y)=>prior[y].alert.time-prior[x].alert.time)[0]
+   const peer=source||nearby.sort((x,y)=>(a.contacts[x]||0)-(a.contacts[y]||0))[0]
+   const heard=prior[peer].alert
+   if(heard&&(!a.alert||heard.time>a.alert.time))a.alert=heard
+   a.contacts[peer]=(a.contacts[peer]||0)+1
+   const msg=heard?heard.origin+' reported '+heard.text:prior[peer].task
+   const obs=observe(a,time,'encounter',peer+' at '+a.site+' — '+msg,heard?10:5)
+   const context=recall(a,a.duty+' '+msg,time)
+   const original=a.plan[slot]
+   if(a.alert)a.plan[slot]='Verify “'+a.alert.text+'” with '+peer+' before I '+a.duty
+   else if(a.blocked&&slot===2)a.plan[slot]='Check the hold with '+peer+' before I '+a.duty
+   else if(context.some(e=>e.text.includes('Escalate')) && slot===0)a.plan[slot]='Follow up on prior escalation with '+peer
+   else if(slot===1)a.plan[slot]='Compare evidence with '+peer+' to '+a.duty
+   a.task=a.plan[slot]
+   a.latest=peer+' · '+msg
+   observe(a,time,'action',a.task,6,[...new Set([obs.id,...context.map(e=>e.id)])])
+   world.events.push(time%24+':00 · '+a.site+' · '+peer+' → '+name+' · '+msg+' | '+original+' → '+a.task)
+   reflect(a,time)
+ }
+}
+function journal(w){
+ const lines=['## Simulation day '+w.day,'The most recent 160 memories per role are kept. Older sources can be found in earlier journals.',w.caution||'No additional interventions.','### Encounters and plan changes',...w.events.map(e=>'    '+e.replace(/[\r\n]+/g,' '))]
+ for(const [name,a] of Object.entries(w.people)){
+   lines.push('### '+name,...a.stream.map(m=>'#'+m.id+' · Day '+(1+Math.floor(m.time/24))+' '+m.time%24+':00 · '+m.type+' · importance '+m.weight+(m.refs.length?' · sources '+m.refs.join(', '):'')+'\n\n    '+m.text.replace(/[\r\n]+/g,' ')))
+ }
+ return lines.join('\n\n')+'\n'
+}
+
+// Original tile and sprite art. All coordinates are in map pixels.
+const $=id=>document.getElementById(id), canvas=document.querySelector('canvas')
+canvas.width=640
+canvas.height=384
+const ctx=canvas.getContext('2d')
+ctx.imageSmoothingEnabled=false
+const ink='#293247',cream='#fff8dc'
+function box(x,y,w,h,c){
+ ctx.fillStyle=c
+ ctx.fillRect(Math.round(x),Math.round(y),w,h)
+}
+function oval(x,y,w,h,c){
+ for(let i=-h;i<=h;i++){
+   const d=Math.round(w*Math.sqrt(1-i*i/h/h))
+   box(x-d,y+i,2*d+1,1,c)
+ }
+}
+function bevel(x,y,w,h,c){
+ box(x+1,y,w-2,h,c)
+ box(x,y+1,w,h-2,c)
+}
+// Each hex digit encodes one row of a four-pixel-wide glyph.
+const glyphs={
+ A:'699f99',B:'e9e99e',C:'788887',D:'e9999e',E:'f8e88f',F:'f8e888',G:'788b97',
+ H:'999f99',I:'e4444e',J:'7222a4',K:'9acaa9',L:'88888f',M:'9ff999',N:'9ddbb9',
+ O:'699996',P:'e99e88',Q:'6999b7',R:'e99ea9',S:'78861e',T:'f22222',U:'999996',
+ V:'999966',W:'999ff9',X:'996699',Y:'996222',Z:'f1248f','!':'222202',' ':'000000',
+ '0':'699996','1':'262227','2':'69124f','3':'e1611e','4':'999f11','5':'f8e11e',
+ '6':'688e96','7':'f12244','8':'696996','9':'699711','-':'000e00'
+}
+function label(x,y,t,bg=ink,fg=cream){
+ const text=String(t),upper=text.toUpperCase()
+ const pixel=text.length<=14&&/^[A-Z0-9 !-]+$/.test(upper)
+ ctx.font='bold 9px monospace'
+ ctx.textAlign='center'
+ const hw=Math.ceil((pixel?text.length*5:ctx.measureText(text).width)/2)+4
+ x=Math.max(hw+2,Math.min(638-hw,Math.round(x)))
+ y=Math.round(y)
+ bevel(x-hw-1,y-10,2*hw+2,14,'#25354abe')
+ bevel(x-hw,y-9,2*hw,12,bg)
+ if(!pixel){
+   ctx.fillStyle=fg
+   ctx.fillText(text,x,y)
+   return
+ }
+ for(let i=0;i<text.length;i++)
+   for(let j=0;j<6;j++){
+     const row=parseInt(glyphs[upper[i]][j],16)
+     for(let p=0;p<4;p++)if(row&(8>>p))box(x-hw+4+5*i+p,y-6+j,1,1,fg)
+   }
+}
+const centersBySite={
+ Library:[78,88],'Town Hall':[222,88],Treasury:[366,88],Archive:[510,88],
+ Studio:[78,321],Lab:[222,321],Workshop:[366,321],Campus:[510,321]
+}
+const homes=[[199,87],[55,87],[343,87],[389,87],[101,87],[245,87],[343,320],[389,320],[55,320],[101,320],[196,316],[248,316],[222,344],[482,316],[538,316],[510,344],[510,87]]
+const stations=[[189,165],[52,165],[349,165],[411,165],[117,165],[250,165],[357,222],[418,222],[54,222],[115,222],[177,222],[236,222],[144,191],[479,222],[543,222],[505,192],[517,165]]
+const colors=['#f0543c','#ae72dc','#4fb1a4','#f19d25','#d95388','#5e9af0','#9359dc','#32b7d5','#ef8155','#a87b60','#4f88cf','#de4c47','#6cbb47','#bf6cc6','#ebae34','#4eae8b','#c85870']
+function person(x,y,i){
+ const skin=['#ffc990','#b9724a','#efac74','#ffddac','#a4694b'][i%5]
+ const hair=['#663933','#394161','#b55731','#dd9243','#532f4a','#724c35'][i%6]
+ const hi=['#a9673d','#64638a','#f18445','#ffd565','#974961','#af7a54'][i%6]
+ const palette={k:'#302739',s:skin,h:hair,l:hi,c:colors[i],w:'#fff7cf',b:'#475878',p:'#ee876e'}
+ const sprite=[
+ '    kkkkkkk    ',
+ '  kkhhllllhkk  ',
+ ' khhlllhhhhhlk ',
+ ' khlhhhhhhhhhk ',
+ 'khhhhshhshhhhlk',
+ 'khhhssshssshhhk',
+ 'khssskssskssshk',
+ 'khssskssskssshk',
+ ' khspssssssphk ',
+ '  khssssssshk  ',
+ '   kksssss kk  ',
+ '  kcckwcwkcck  ',
+ ' kccckwcwkccck ',
+ ' ksskccwcckssk ',
+ ' ksskccccckssk ',
+ '  kkkbbbbbbkk  ',
+ '    kbbkbbk    ',
+ '   kwwkkkwwk   ',
+ '   kkkk kkkk   ']
+ if(i%4===0){
+   sprite[1]='  kkccccccckk  '
+   sprite[2]=' kccccwwwcccck '
+   sprite[3]=' kccccccccccck '
+   sprite[4]='kccccccccccckkk'
+ } else if(i%4===1){
+   sprite[9]=' khhssssssshhk '
+   sprite[10]=' khhkssssskhhk '
+   sprite[11]=' khhckwcwkchhk '
+ } else if(i%4===2){
+   sprite[6]='khskkkkskkkkshk'
+   sprite[7]='khskwskkkwskshk'
+   sprite[8]=' khskkksskkkhk '
+ }
+ oval(x,y,7,2,'#40364570')
+ sprite.forEach((row,j)=>{
+   for(let n=0;n<row.length;n++)if(palette[row[n]])box(x+n-7,y+j-19,1,1,palette[row[n]])
+ })
+}
+function paintTown(){
+ let seed=1892
+ function rnd(n){seed=seed*16807%2147483647;return Math.floor(seed/2147483647*n)}
+ function pick(list){return list[rnd(list.length)]}
+ const dark='#493947',wood='#b7623f',oak='#dc8d4f',gold='#ffc667',mint='#75d76c'
+ function tree(x,y){
+   oval(x,y,14,4,'#579c54')
+   box(x-4,y-9,9,11,dark);box(x-3,y-9,6,10,'#a9683f');box(x,y-9,2,8,wood)
+   for(const [dx,dy,r] of [[0,0,14],[-8,-1,8],[8,-1,8],[0,-10,11],[-2,-16,8]]){
+     const left=x+dx,top=y-13+dy
+     oval(left,top,r,r-2,'#25634b')
+     oval(left,top-2,r-1,r-3,'#28885a')
+     oval(left-1,top-4,r-3,r-4,'#4bb55a')
+     box(left-4,top-r+1,6,2,'#91db56')
+     box(left-7,top-r+4,4,2,'#91db56')
+     box(left+1,top-r+5,4,2,'#72d858')
+   }
+ }
+ function flowers(x,y){
+   const petal=pick(['#fffce9','#ff748b','#ffe355','#fff9ce'])
+   for(const [dx,dy] of [[0,0],[6,2],[4,-4]]){
+     box(x+dx-2,y+dy+1,5,2,'#409c56');box(x+dx,y+dy-2,1,4,petal)
+     box(x+dx-2,y+dy-1,5,2,petal);box(x+dx,y+dy-1,1,1,wood)
+   }
+ }
+ function path(x,y,w,h){
+   bevel(x-2,y-2,w+4,h+4,'#9aca56')
+   bevel(x-1,y-1,w+2,h+2,'#e5b96a')
+   bevel(x,y,w,h,'#fce598')
+   for(let i=0;i<w*h/66;i++){
+     const u=x+1+rnd(w-5),v=y+1+rnd(h-4)
+     box(u,v,2+rnd(3),1,pick(['#f7d385','#f4d083','#fff2b2']))
+   }
+ }
+ box(0,0,640,384,'#a4e566')
+ for(let i=0;i<4400;i++){
+   const x=rnd(640),y=rnd(384)
+   box(x,y,rnd(5)+2,2,pick(['#9ade5e','#91da61','#b7ed70']))
+   if(i%8===0){box(x,y,2,3,'#6bc261');box(x+3,y-1,1,3,'#6bc261')}
+ }
+ for(let i=0;i<164;i++)flowers(rnd(640),rnd(384))
+ for(const x of [78,222,366,510])path(x-13,103,26,178)
+ path(-4,148,590,79)
+ for(const x of [78,222,366,510]){
+   for(const y of [146,224])box(x-11,y,22,6,'#fce598')
+ }
+ // Creek backed by terraced banks, lilies and a footbridge.
+ for(let y=0;y<384;y+=4){
+   const x=586+Math.round(1.8*Math.sin(y/27))*2
+   for(const [d,c] of [[0,'#489859'],[2,'#bb8d53'],[4,'#f8da84'],[6,'#a5f0ee'],[8,'#59d4e4'],[11,'#479ccc']])
+     box(x+d,y,43-2*d,4,c)
+   if(rnd(3))box(x+8+rnd(19),y+rnd(4),4+rnd(6),1,'#a5f0ee')
+ }
+ for(const y of [38,129,252,350]){
+   oval(610,y,6,3,'#266989');oval(610,y-1,6,3,'#4bc773')
+   box(609,y-5,3,4,'#ff7c9e');box(607,y-4,6,2,'#ffc8cf')
+ }
+ for(let x=565;x<640;x+=7){
+   box(x,165,7,48,wood);box(x,166,6,46,oak);box(x,170,1,37,gold)
+   box(x+4,174,1,rnd(25),wood)
+ }
+ for(let y of [165,206]){
+   box(565,y,76,5,dark);box(565,y+1,76,2,gold)
+   for(let x=565;x<640;x+=17){box(x,y-5,7,10,dark);box(x+1,y-4,5,8,wood);box(x+1,y-4,5,3,gold)}
+ }
+ for(let x=0;x<580;x+=24)tree(x,19+rnd(6))
+ for(let x of [0,150,294,438,578,641])for(let y of [46,74,102,134,263,295,323,353])tree(x,y)
+ function plant(x,y){
+   box(x-4,y-6,8,6,dark);box(x-3,y-5,6,4,wood);box(x-5,y-7,10,2,gold)
+   oval(x,y-11,6,5,'#247454');oval(x-1,y-13,5,4,'#54ad54')
+   box(x-2,y-16,3,3,mint);box(x+2,y-14,3,2,mint)
+ }
+ function shelf(x,y){
+   box(x,y,23,21,dark)
+   for(let dy of [0,9,18]){
+     box(x+1,y+dy+1,21,1,gold)
+     if(dy===18)continue
+     for(let dx=2;dx<21;dx+=3){
+       const h=5+rnd(3)
+       box(x+dx,y+dy+9-h,2,h,pick([mint,'#fb6269','#7c95fc',gold,cream,'#53cabd']))
+       box(x+dx,y+dy+7,2,1,cream)
+     }
+   }
+ }
+ function desk(x,y,w,pc){
+   box(x,y,w,17,dark);box(x+1,y+1,w-2,12,oak);box(x+1,y+1,w-2,2,gold)
+   box(x+2,y+14,w-4,2,wood)
+   box(x+4,y+5,6,7,cream);box(x+5,y+7,4,1,'#ad99a0');box(x+5,y+9,3,1,'#ad99a0')
+   if(pc){
+     box(x+w-18,y-6,15,13,dark);box(x+w-17,y-5,13,10,'#aec3d2')
+     box(x+w-16,y-4,11,8,'#346898')
+     box(x+w-15,y-3,6,1,'#7effef');box(x+w-15,y-1,3,1,'#7effef')
+     box(x+w-13,y+1,7,1,'#7effef')
+     box(x+w-16,y+8,10,3,cream)
+   }else{
+     oval(x+w-7,y+8,3,2,dark);oval(x+w-7,y+6,3,2,cream);box(x+w-8,y+6,3,1,wood)
+   }
+ }
+ function bench(x,y){
+   box(x,y,29,9,dark);box(x+1,y+1,27,2,gold);box(x+1,y+4,27,3,oak)
+   box(x+2,y+9,3,3,wood);box(x+24,y+9,3,3,wood)
+ }
+ function room(x,y,name,color,light,kind){
+   const l=x-58,r=x+58
+   box(l+4,y+5,116,96,'#36674a78');box(l,y,116,96,dark)
+   box(l+2,y+2,112,92,'#997264');box(l+4,y+4,108,88,'#d49763')
+   for(let n=0;n<14;n++){
+     box(l+5,y+7+n*6,106,5,n%2?'#efc28a':'#eeb67f')
+     for(let i=0;i<3;i++)box(l+10+n%2*14+i*37,y+7+n*6,1,5,'#dba173')
+   }
+   box(l+6,y+7,104,17,'#ffdeb2');box(l+6,y+23,104,2,'#9f6555')
+   for(const dx of [-20,4]){
+     box(x+dx,y+8,17,14,wood);box(x+dx+1,y+9,15,12,'#7acee4')
+     box(x+dx+2,y+9,6,5,'#ceffff');box(x+dx+8,y+9,1,12,cream);box(x+dx+1,y+14,15,1,cream)
+   }
+   // Color-coded wall caps and a carpet with ornamental corners.
+   box(l+1,y+1,114,5,color);box(l+2,y+1,112,2,light)
+   for(const dx of [l+1,r-5]){box(dx,y+2,4,91,color);box(dx,y+2,1,89,light)}
+   box(x-37,y+44,74,39,color);box(x-35,y+46,70,35,light);box(x-34,y+47,68,33,color)
+   for(let u of [x-32,x+29])for(let v of [y+49,y+75])box(u,v,3,3,light)
+   if(kind==='books'){
+     shelf(l+7,y+8);shelf(r-30,y+8);desk(x-17,y+27,34,false)
+   }else if(kind==='lab'){
+     desk(l+9,y+22,34,true);desk(r-43,y+22,34,true)
+     plant(x,y+29)
+   }else if(kind==='hall'){
+     plant(l+14,y+31);plant(r-14,y+31)
+     desk(x-26,y+28,52,false)
+     for(const u of [x-17,x-2,x+13]){box(u,y+22,7,6,dark);box(u+1,y+23,5,5,color)}
+   }else{
+     shelf(l+7,y+9);plant(r-15,y+28)
+     desk(x-17,y+28,34,true)
+   }
+   for(const dx of [l+1,x+11]){
+     box(dx,y+88,46,5,color);box(dx,y+87,46,2,light)
+   }
+   box(x-11,y+88,22,8,oak);box(x-11,y+89,22,2,gold);box(x-11,y+93,22,2,wood)
+   plant(l+13,y+81);plant(r-13,y+81)
+   label(x,y+5,name)
+ }
+ const rooms=[
+  ['Library','#b674b8','#ffd4e8','books'],['Town Hall','#dc6852','#ffc574','hall'],
+  ['Treasury','#418c9d','#89eadc','study'],['Archive','#99775e','#fff3bd','books'],
+  ['Studio','#cb6382','#ffd4de','study'],['Lab','#4777c3','#a5d9ff','lab'],
+  ['Workshop','#c98436','#ffe17c','lab'],['Campus','#319971','#a0f4b5','books']]
+ rooms.forEach((args,i)=>room(78+i%4*144,i<4?24:257,...args))
+ for(let x=0;x<=574;x+=22)tree(x,395+rnd(5))
+ // Small planted medians split the east and west walking lanes.
+ for(const x of [17,182,331]){
+   const w=x===17?97:x===182?64:124
+   bevel(x,182,w,15,'#d1a662')
+   bevel(x,180,w,15,'#fff4be')
+   bevel(x+2,182,w-4,11,'#81c65b')
+   for(let n=8;n<w-10;n+=13)flowers(x+n,189)
+ }
+ for(const x of [8,136,156,425,562]){
+   box(x-2,143,4,13,dark);box(x,143,1,12,oak)
+   box(x-4,134,8,10,dark);box(x-3,135,6,7,gold);box(x-2,135,4,6,cream)
+   box(x-5,133,10,2,ink);box(x-3,131,6,3,ink);box(x-1,129,2,2,ink)
+ }
+ for(const x of [35,119,178,262,323,406,469,551]){
+   if(x%2===0)bench(x-14,130)
+   else flowers(x,135)
+   if(x%2)bench(x-14,244)
+   else flowers(x,242)
+ }
+ // Two-tier stone fountain.
+ for(const [dy,w,h,c] of [[3,32,23,'#ba935d'],[1,31,22,'#595872'],[-1,31,22,'#fcf3d5'],[-1,28,19,'#a3918e'],[-1,26,17,'#498eb7'],[-2,25,15,'#59cff4']])
+   oval(294,189+dy,w,h,c)
+ for(let i=0;i<14;i++)box(276+rnd(33),180+rnd(17),4,1,'#c8faf5')
+ oval(294,190,11,6,'#396e99');oval(294,188,10,5,cream)
+ box(290,175,8,14,'#c4bdb2');box(291,174,3,14,cream)
+ oval(294,175,15,7,'#9990a1');oval(294,173,15,6,cream);oval(294,173,12,4,'#49ace2')
+ for(const dx of [-9,-3,7]){
+   box(294+dx,175,4,14,'#5ad4fa');box(294+dx,176,1,10,'#c9ffff');box(293+dx,189,6,2,cream)
+ }
+ box(292,161,5,14,'#5ad4fa');box(293,161,2,10,cream)
+ oval(294,160,6,3,'#5acaf2');box(292,158,4,2,cream)
+}
+paintTown()
+const background=ctx.getImageData(0,0,640,384)
+
+const total=2*roles.length*(roles.length-1)
+const short=['Chief','Research','Accts','Budget','Risk','Strategy','Ops','Schedule','Comms','Review','Engineer','QA','DevOps','Admit','Funding','Apply','History']
+$('seek').max=total-1
+let dayView=false
+let report,names,index=0,playing=!matchMedia('(prefers-reduced-motion: reduce)').matches,points=[],start=0
+function draw(t){
+ if(!report)return
+ ctx.putImageData(background,0,0)
+ if(dayView){
+ const w=report.world
+ points=names.map((n,i)=>{
+ const [x,y]=w.step===2||w.step===3?stations[i]:homes[i]
+ if(w.people[n].alert)label(x,y-29,'!','#983827')
+ if(n===$('who').value)oval(x,y-5,11,11,'#ffe37a')
+ person(x,y,i);label(x,y+9,short[i])
+ return [x,y]
+ })
+ return
+ }
+ const m=report.messages[index],a=names.indexOf(m.from),b=names.indexOf(m.to)
+ const plaza=stations
+ const progress=!playing?1:(1-Math.cos(Math.PI*Math.min(1,Math.max(0,(t-start)/1250))))/2
+ points=homes.map(([x,y],i)=>{
+ const previous=report.messages[index-1]
+ const was=previous && [previous.from,previous.to].includes(names[i])?1:0
+ const walk=was*(1-progress)+((i===a||i===b)?progress:0)
+ return [Math.round(x+(plaza[i][0]-x)*walk),Math.round(y+(plaza[i][1]-y)*walk+(walk>0&&walk<1?Math.sin(t/55):0))]
+ })
+ const [x,y]=points[a],[u,v]=points[b]
+ for(let f=0;f<1;f+=.055)box(x+(u-x)*f,y+(v-y)*f-5,2,2,'#475552')
+ let f=playing?(t%1700)/1700:.5
+ oval(x+(u-x)*f,y+(v-y)*f-5,3,3,ink);oval(x+(u-x)*f,y+(v-y)*f-5,2,2,cream)
+ points.forEach(([px,py],i)=>{
+ if(i===a||i===b)oval(px,py-5,10,11,i===a?'#ffed67':'#fffce9')
+ person(px,py,i)
+ const title=short[i]
+ label(px,py+9,title,i===a?'#963c26':ink)
+ })
+ const phrase=m.body.slice(0,32).split('\n')[0]+(m.body.length>32?'…':'')
+ label(Math.min(547,Math.max(93,x)),y-30,phrase,cream,ink)
+ box(x-2,y-28,5,3,cream);box(x-1,y-25,2,2,cream)
+}
+let lastDraw=0
+function frame(t){
+ if(playing&&t-start>3600){if(index===total-1)playing=false;else index++;update()}
+ if(playing||t-start<1600||lastDraw<start+1250){draw(t);lastDraw=t}requestAnimationFrame(frame)
+}
+function update(){
+ dayView=false;
+ start=performance.now()
+ const m=report.messages[index]
+ $('seek').value=index;$('play').textContent=playing?'Pause':'Play'
+ $('round').textContent=m.round===1?'01 / SHARING REPORTS':'02 / PEER RESPONSES'
+ $('pair').textContent=m.from+' → '+m.to
+ $('speech').textContent=m.body
+ $('count').textContent=(index+1)+' / '+total
+}
+function jump(i){playing=false;index=(i+total)%total;update()}
+let pageSize=32
+function feed(more=false){
+ if(more!==true)pageSize=32
+ let matches=0
+ const who=$('agent').value
+ $('feed').replaceChildren()
+ report.messages.forEach((m,i)=>{
+ if(who && m.from!==who && m.to!==who)return
+ if(++matches>pageSize)return
+ const btn=document.createElement('button'),title=document.createElement('b')
+ title.textContent=m.id+' · '+m.from+' → '+m.to
+ btn.append(title,m.body.slice(0,75)+(m.body.length>75?'…':''))
+ btn.onclick=()=>jump(i)
+ $('feed').append(btn)
+ })
+ $('more').hidden=matches<=pageSize
+ if(more!==true)$('feed').scrollTop=0
+}
+$('more').onclick=()=>{pageSize+=32;feed(true)}
+function show(r){
+ $('digest').textContent=r.digest
+ $('ledger').replaceChildren()
+ $('case').replaceChildren(new Option('New incident',''))
+ for(const item of r.world.incidents){
+   const p=document.createElement('p')
+   p.textContent=item.id+' · '+item.status+' · '+item.kind+' · '+item.owner+'\n'+item.text+' → '+item.next
+   $('ledger').append(p)
+   $('case').append(new Option(item.id+' · '+item.owner,item.id))
+ }
+ if(!r.world.incidents.length)$('ledger').textContent='No incidents recorded.'
+ $('case').onchange()
+ for(const field of $('updates').children)field.value=''
+
+
+ report=r;names=Object.keys(r.outputs);index=0
+ $('mode').textContent=r.mode.toUpperCase()+' · 17 AGENTS · MEETING REPLAY'
+ $('goal').textContent=r.input.goal
+ $('decision').textContent=r.decision.summary+' — '+r.outputs.Budget.summary+' · '+r.decision.basis.join(' · ')
+ $('agent').replaceChildren(new Option('All agents',''),...names.map(n=>new Option(n,n)))
+ for(const k of Object.keys(sample))document.querySelector('form').elements[k].value=r.input[k]??''
+ feed();update();inspect();persist()
+}
+$('agent').onchange=feed
+canvas.onclick=e=>{
+ const bounds=canvas.getBoundingClientRect()
+ const i=points.findIndex(([x,y])=>Math.abs(e.offsetX*640/bounds.width-x)<19&&Math.abs(e.offsetY*384/bounds.height-y)<17)
+ if(i<0)return
+ $('who').value=names[i];inspect()
+ $('agent').value=names[i];feed();if(dayView){draw(0);return}jump(report.messages.findIndex(m=>m.from===names[i]))
+}
+$('prev').onclick=()=>jump(index-1);$('next').onclick=()=>jump(index+1)
+$('seek').oninput=e=>jump(Number(e.target.value))
+$('play').onclick=()=>{if(!playing&&index===total-1)index=0;playing=!playing;update()}
+const dialog=document.querySelector('dialog')
+$('open').onclick=()=>{jump(index);dialog.showModal()}
+$('close').onclick=()=>dialog.close()
+$('owner').replaceChildren(...roles.map(n=>new Option(n,n)))
+for(const name of roles){
+ const field=document.createElement('input')
+ field.placeholder=name+' · reported progress'
+ field.setAttribute('aria-label',name+' progress')
+ field.id='progress-'+name
+ $('updates').append(field)
+}
+$('case').onchange=()=>{
+ const x=report?.world.incidents.find(i=>i.id===$('case').value)
+ $('kind').value=x?.kind||'blocker'
+ $('owner').value=x?.owner||'Engineering'
+ $('problem').value=x?.text||''
+ $('action').value=x?.next||''
+ $('status').value=x?.status||'open'
+}
+$('incident').onclick=()=>{$('record').open=true;$('open').click();$('case').focus()}
+$('text').onclick=()=>{
+ const link=document.createElement('a')
+ link.download='digest.txt'
+ link.href=URL.createObjectURL(new Blob([report.digest],{type:'text/plain'}))
+ link.click();setTimeout(()=>URL.revokeObjectURL(link.href),4000)
+}
+document.querySelector('form').onsubmit=async e=>{
+ e.preventDefault()
+ try{const data=Object.fromEntries(new FormData(e.target));data.currency=data.currency.toUpperCase()
+ data.updates={}
+ for(const n of roles){
+   const line=$('progress-'+n).value.trim()
+   if(line)data.updates[n]=line
+ }
+ if($('case').value||$('problem').value||$('action').value){
+   data.incidents=[{id:$('case').value||'INC-'+Date.now(),owner:$('owner').value,kind:$('kind').value,
+     text:$('problem').value.trim(),next:$('action').value.trim(),status:$('status').value}]
+ }
+ show(await run(data,null,$('carry').checked?structuredClone(report.world):null));dialog.close();$('error').textContent=''}catch(err){$('error').textContent=err.message}
+}
+$('save').onclick=()=>{
+ const link=document.createElement('a')
+ link.download='meeting-'+Date.now()+'.md'
+ link.href=URL.createObjectURL(new Blob([markdown(report)],{type:'text/markdown'}))
+ link.click();setTimeout(()=>URL.revokeObjectURL(link.href),4000)
+}
+$('file').onchange=async e=>{
+ try{const file=e.target.files[0];if(!file||file.size>32000000)throw Error();const r=JSON.parse(await file.text())
+ validateSave(r)
+ show(r)
+ }catch{alert('Choose a meeting JSON created by office.cjs.')}
+}
+$('who').replaceChildren(...roles.map(n=>new Option(n,n)))
+let preserve=false
+function persist(){
+ if(preserve){$('storage').textContent='Saved state unreadable. Using session storage only. Download state before closing.';return}
+ try{localStorage.setItem('willowbrook-v4',JSON.stringify(report));$('storage').textContent='Saved in this browser. '}
+ catch{$('storage').textContent='Session only. Save state before closing. '}
+}
+const narrow=matchMedia('(max-width:940px)')
+function placeDialogue(){
+ if(narrow.matches)$('timeline').before($('chat'))
+ else document.querySelector('aside').prepend($('chat'))
+}
+narrow.addEventListener('change',placeDialogue)
+placeDialogue()
+function inspect(){
+ const w=report.world,a=w.people[$('who').value]
+ if(w.caution)$('decision').textContent=w.caution+' · '+report.outputs.Budget.summary
+ $('clock').textContent='DAY '+w.day+' · '+w.time%24+':00 · '+a.site
+ $('step').disabled=$('finish').disabled=$('tell').disabled=w.step>=4
+ $('mind').textContent='Now · '+a.task+'\n'+(w.step===4?'Day complete. Use New brief to begin the next day.':'Next · '+a.plan[w.step])+
+ '\nReflection · '+a.stream.filter(m=>m.type==='reflection').at(-1)?.text+
+ '\nContacts · '+(Object.keys(a.contacts).join(', ')||'No encounters yet')+
+ '\n'+a.stream.length+' memories · '+a.stream.at(-1).text
+}
+function statusView(){
+ playing=false;dayView=true;$('play').textContent='Replay'
+ inspect();persist();draw(0)
+}
+$('who').onchange=statusView
+$('step').onclick=()=>{advance(report.world);statusView()}
+$('finish').onclick=()=>{while(report.world.step<4)advance(report.world);statusView()}
+$('tell').onclick=()=>{
+ const msg=$('note').value.trim()
+ if(!msg){$('note').focus();return}
+ tell(report.world,$('who').value,msg);$('note').value='';statusView()
+}
+$('query').onclick=()=>{
+ statusView()
+ const w=report.world
+ const hits=recall(w.people[$('who').value],$('note').value||w.goal,w.time)
+ $('mind').textContent=hits.map(h=>'#'+h.id+' · '+h.score+' / 3 · '+h.text).join('\n\n')
+ persist()
+}
+$('briefExport').onclick=()=>{
+ const link=document.createElement('a')
+ const data={...report.input,incidents:report.world.incidents.map(({history,...current})=>current)}
+ delete data.asOf
+ link.download='brief.json'
+ link.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}))
+ link.click();setTimeout(()=>URL.revokeObjectURL(link.href),4000)
+}
+$('backup').onclick=()=>{
+ const link=document.createElement('a')
+ link.download='town-day-'+report.world.day+'.json'
+ link.href=URL.createObjectURL(new Blob([JSON.stringify(report)],{type:'application/json'}))
+ link.click();setTimeout(()=>URL.revokeObjectURL(link.href),4000)
+}
+function validateSave(r){
+ if(!validWorld(r)||r.messages.length!==total||Object.keys(r.outputs).join()!==roles.join()||
+    !r.messages.every(m=>roles.includes(m.from)&&roles.includes(m.to)&&typeof m.body==='string')||
+    typeof r.mode!=='string'||!r.outputs.Budget.summary||!Array.isArray(r.decision.basis))throw Error('Invalid town data')
+ markdown(r)
+}
+function validWorld(r){
+ const w=r.world
+ if(!w||!Number.isInteger(w.step)||w.step<0||w.step>4||!Number.isInteger(w.day)||!Number.isFinite(w.time))return false
+ incidentLedger(w.incidents,[],w.day+1)
+ return Array.isArray(w.events)&&roles.every(n=>{
+   const a=w.people[n]
+   return Array.isArray(a.plan)&&a.contacts&&a.stream.length&&a.stream.every(m=>typeof m.text==='string')&&sites.includes(a.site)
+ })
+}
+async function boot(){
+ let saved
+ try{saved=localStorage.getItem('willowbrook-v4')}catch{}
+ if(saved){
+   try{
+     const data=JSON.parse(saved)
+     validateSave(data)
+     show(data);statusView()
+   }catch{preserve=true;show(await run(sample))}
+ }else show(await run(sample))
+ requestAnimationFrame(frame)
+}
+boot()
+
+</script></body></html>

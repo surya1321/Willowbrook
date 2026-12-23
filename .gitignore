@@ -1,0 +1,9 @@
+meetings/
+brief.json
+*review.json
+.env*
+runtime/
+__pycache__/
+.pytest_cache/
+node_modules/
+*.log
