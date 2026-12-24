@@ -29,3 +29,5 @@ The brief passes shortened summaries to Chief, Admissions, Research and Funding.
 Bind only to loopback. Do not expose this development server to a network. Anyone with the launch URL on this computer can access the plan. Data in gradpath/runtime/desk.sqlite is unencrypted. Keep CSV files, reports, exported JSON and backups private. Only open source links you trust. Use `python gradpath/desk.py --report` for Markdown.
 
 Run `python -m pytest -q gradpath` from the repository root. With project dev dependencies installed, set CHROMIUM_PATH to a Chromium executable and run `node gradpath/browser.cjs`. The test uses a temporary copy. Early tests exposed a duplicate action field when combining department results. The coordinator now overrides the department suggestion exactly once, and browser tests exercise the full path.
+
+The initial CI browser check detected horizontal overflow at phone width on GitHub’s Chrome runner. Mobile controls now shrink inside their containers, and the browser test checks 320, 375 and 414 pixel widths.

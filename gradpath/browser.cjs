@@ -27,9 +27,11 @@ async function check(){
     await page.getByText('Team',{exact:true}).click()
     await page.getByText('Historian',{exact:true}).waitFor()
     await page.getByText('Worklist',{exact:true}).click()
-    await page.setViewportSize({width:375,height:812})
+    for(const width of [320,375,414]){
+    await page.setViewportSize({width,height:812})
     await page.locator('article').first().waitFor()
     assert(await page.evaluate(()=>document.body.scrollWidth<=innerWidth))
+    }
     const download = page.waitForEvent('download')
     await page.click('#brief')
     assert.equal((await download).suggestedFilename(),'gradpath-brief.json')
