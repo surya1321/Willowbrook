@@ -63,3 +63,32 @@ run(JSON.parse(require('fs').readFileSync(0,'utf8'))).then(r=>{
     assert "2 days left" in payload["updates"]["Admissions"]
     subprocess.run(["node", "-e", source], input=json.dumps(payload), text=True,
                    cwd=desk.ROOT.parent, check=True, timeout=20)
+
+
+@pytest.mark.parametrize("reimport", [False, True])
+def test_budget_crossing_reopens_completed_review(db, reimport):
+    desk.update(db, {"cap": "6000"})
+    first, other = desk.plan(db, TODAY)["rows"]
+    desk.update(db, dict(id=first["id"], stage="Done", note="Checked costs"))
+    desk.update(db, dict(id=other["id"], stage="Blocked", note="Awaiting quote"))
+    extra = {"csv": CSV} if reimport else {}
+    desk.update(db, dict(cap="5000.01", **extra))
+    assert desk.brief(desk.plan(db, TODAY))["updates"]["Funding"] == "B / IT · Verify annual cost"
+    desk.update(db, dict(cap="5000", **extra))
+    plan = desk.plan(db, TODAY)
+    indexed = {r["id"]: r for r in plan["rows"]}
+    changed, blocked = indexed[first["id"]], indexed[other["id"]]
+    assert changed["stage"] == "To review"
+    assert changed["note"] == "Checked costs"
+    assert blocked["stage"] == "Blocked"
+    assert "$0.01 over budget" in desk.brief(plan)["updates"]["Funding"]
+    assert "Reopened" in desk.markdown(plan)
+
+
+def test_newly_affordable_program_returns_to_review(db):
+    for row in desk.plan(db, TODAY)["rows"]:
+        desk.update(db, dict(id=row["id"], stage="Done"))
+    desk.update(db, dict(cap="5000.01"))
+    known, unknown = desk.plan(db, TODAY)["rows"]
+    assert known["cost"] == 500001 and known["stage"] == "To review"
+    assert unknown["cost"] is None and unknown["stage"] == "Done"

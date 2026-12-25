@@ -76,6 +76,22 @@ def record(db, event):
     db.execute("INSERT INTO log VALUES (?,?)", (datetime.now(timezone.utc).isoformat(timespec="seconds"), event))
 
 
+def set_budget(db, cap):
+    # Keep the comparison and progress updates in the caller's write transaction.
+    db.execute("INSERT OR IGNORE INTO settings VALUES (1,?)", (cap,))
+    previous = db.execute("SELECT cap FROM settings WHERE id=1").fetchone()[0]
+    if previous == cap:
+        return
+    db.execute("UPDATE settings SET cap=? WHERE id=1", (cap,))
+    for key, raw in db.execute("SELECT id,data FROM items WHERE stage='Done'").fetchall():
+        item = json.loads(raw)
+        cost = item["cost"]
+        if cost is not None and (cost > previous) != (cost > cap):
+            db.execute("UPDATE items SET stage='To review' WHERE id=?", (key,))
+            record(db, f"Reopened {item['school']} · {item['program']} · "
+                       f"annual limit changed from {money(previous)} to {money(cap)}")
+
+
 def update(db, data):
     if not isinstance(data, dict):
         raise ValueError("Expected a JSON object.")
@@ -85,13 +101,13 @@ def update(db, data):
                 raise ValueError("Expected CSV text.")
             items = parse(data["csv"])
             cap = dollars(data.get("cap"))
-            db.execute("INSERT OR REPLACE INTO settings VALUES (1,?)", (cap,))
             for key, item in items.items():
                 db.execute("""INSERT INTO items VALUES (?,?,'To review','')
                     ON CONFLICT(id) DO UPDATE SET data=excluded.data,
                     stage=CASE WHEN items.data!=excluded.data THEN 'To review' ELSE items.stage END
                     """, (key, json.dumps(item)))
             db.execute("DELETE FROM items WHERE id NOT IN (" + ",".join("?" for _ in items) + ")", tuple(items))
+            set_budget(db, cap)
             record(db, f"Imported {len(items)} programs at {money(cap)} per year")
         elif "stage" in data:
             stage, note, key = data["stage"], data.get("note", ""), data.get("id")
@@ -107,7 +123,7 @@ def update(db, data):
             record(db, f"{item['school']} · {item['program']} · {stage} · {note}")
         else:
             cap = dollars(data.get("cap"))
-            db.execute("INSERT OR REPLACE INTO settings VALUES (1,?)", (cap,))
+            set_budget(db, cap)
             record(db, f"Annual ceiling changed to {money(cap)}")
 
 

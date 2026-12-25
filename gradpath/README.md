@@ -31,3 +31,7 @@ Bind only to loopback. Do not expose this development server to a network. Anyon
 Run `python -m pytest -q gradpath` from the repository root. With project dev dependencies installed, set CHROMIUM_PATH to a Chromium executable and run `node gradpath/browser.cjs`. The test uses a temporary copy. Early tests exposed a duplicate action field when combining department results. The coordinator now overrides the department suggestion exactly once, and browser tests exercise the full path.
 
 The initial CI browser check detected horizontal overflow at phone width on GitHub’s Chrome runner. Mobile controls now shrink inside their containers, and the browser test checks 320, 375 and 414 pixel widths.
+
+### Budget changes and completed reviews
+
+Previously a budget edit could leave a newly over-budget program marked Done and absent from the exported brief. On a budget edit or reimport, a completed program now returns to review when its annual cost crosses the limit in either direction. An exact match is within budget. The planner keeps the note and logs the change. A budget edit alone leaves unknown costs, existing blockers and same-side reviews unchanged.
