@@ -35,3 +35,7 @@ The initial CI browser check detected horizontal overflow at phone width on GitH
 ### Budget changes and completed reviews
 
 Previously a budget edit could leave a newly over-budget program marked Done and absent from the exported brief. On a budget edit or reimport, a completed program now returns to review when its annual cost crosses the limit in either direction. An exact match is within budget. The planner keeps the note and logs the change. A budget edit alone leaves unknown costs, existing blockers and same-side reviews unchanged.
+
+### Exporting from an older tab
+
+An older tab could download a budget that another tab had already changed. Both Markdown and JSON downloads now request a fresh saved plan, including current countdowns. The export leaves unsaved fields in place and excludes them from the file. If the server is unreachable, the download stops and shows an error. Reload to refresh the worklist after recording any outstanding edits.

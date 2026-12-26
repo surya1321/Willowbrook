@@ -10,16 +10,19 @@ const el = (parent, tag, text, cls = '') => {
   parent.append(n)
   return n
 }
+async function fetchPlan(data) {
+  const response = await fetch('/plan', {
+    method: data ? 'POST' : 'GET',
+    headers: {Authorization: 'Bearer ' + key, 'Content-Type': 'application/json'},
+    body: JSON.stringify(data)
+  })
+  if (!response.ok) throw new Error(await response.text())
+  return response.json()
+}
 async function request(data) {
   $('msg').textContent = ''
   try {
-    const response = await fetch('/plan', {
-      method: data ? 'POST' : 'GET',
-      headers: {Authorization: 'Bearer ' + key, 'Content-Type': 'application/json'},
-      body: JSON.stringify(data)
-    })
-    if (!response.ok) throw new Error(await response.text())
-    current = await response.json()
+    current = await fetchPlan(data)
     $('cap').value = current.rows.length || current.history.length ? current.cap : ''
     $('file').value = ''
     $('brief').disabled = $('report').disabled = !current.rows.length
@@ -103,11 +106,20 @@ $('sample').onclick = () => {
   if (current?.rows.length && !confirm('Replace the current shortlist with examples?')) return
   request({cap:'30000',csv:'University,Program,Campus,Sheet total USD,Date or planning estimate,Date basis,Sources\nExample Hills,MS Computing,West,28500,Rolling,Recurring,\nExample Grove,MS Data Science,North,34000,2027-02-01,Planning estimate,'})
 }
-for (const id of ['report','brief']) $(id).onclick = () => {
-  const a = document.createElement('a')
-  a.download = id === 'report' ? 'GradPath.md' : 'gradpath-brief.json'
-  a.href = URL.createObjectURL(new Blob([id === 'report' ? current.report : JSON.stringify(current.brief,null,2)]))
-  a.click()
-  setTimeout(() => URL.revokeObjectURL(a.href), 1000)
+for (const id of ['report','brief']) $(id).onclick = async () => {
+  $('msg').textContent = ''
+  try {
+    // Fetch without re-rendering so unsaved form fields survive the download.
+    const saved = await fetchPlan()
+    const a = document.createElement('a')
+    a.download = id === 'report' ? 'GradPath.md' : 'gradpath-brief.json'
+    const content = id === 'report' ? saved.report : JSON.stringify(saved.brief,null,2)
+    a.href = URL.createObjectURL(new Blob([content]))
+    a.click()
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000)
+    if (saved.report !== current.report) {
+      $('msg').textContent = 'Exported the latest saved plan. Reload to see changes after saving your edits.'
+    }
+  } catch (error) { $('msg').textContent = error.message }
 }
 request()
