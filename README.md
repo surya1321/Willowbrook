@@ -41,6 +41,10 @@ The nearest upcoming program is highlighted. Past deadlines and those within sev
 
 Offline agents use rules and templates. Optional model advice uses up to 35 billable OpenAI requests for a full run. It can include costs, prior memories and incidents. Enable only on suitable data. Personal files are unencrypted and ignored by Git. Use a private device and never commit actual briefs or reports.
 
+## Portfolio projects
+
+[Relay](projects/relay/README.md) is an offline support triage project. Open `projects/relay/index.html` to try the demo.
+
 ## Developer guide
 
 Edit core.js for role behavior, art.js for pixel graphics, shell.html and ui.js for the interface, cli.js for manual runs and daily.cjs for scheduling. Run `node build.cjs` to refresh index.html and office.cjs. Runtime has no npm dependencies. See [RELEASE.md](RELEASE.md) for verification, [BUILD.md](BUILD.md) for the incident record, [PAPER.md](PAPER.md) for the research adaptation and [DESIGN.md](DESIGN.md) for the initial plan.
