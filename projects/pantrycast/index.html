@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PantryCast · Prep planner</title>
+<link rel="stylesheet" href="style.css">
+<script src="model.js" defer></script>
+<script src="app.js" defer></script>
+</head>
+<body>
+<header><div class="row"><strong><span class="logo" aria-hidden="true">◒</span> PantryCast</strong><small>● &nbsp; Offline demo</small></div></header>
+<main>
+<div class="intro">
+<h1>Plan your lunch service</h1>
+<p>Estimate how many grain bowls to make from preorders and past sales.</p>
+</div>
+<div class="grid">
+<form id="service">
+<div class="row"><h2>Service details</h2><button id="reset" type="reset">Reset</button></div>
+<label>Service day<select id="day"><option>Monday</option><option>Tuesday</option><option>Wednesday</option><option>Thursday</option><option selected>Friday</option><option>Saturday</option><option>Sunday</option></select></label>
+<label>Expected weather<select id="rain"><option>Dry</option><option>Rain</option></select></label>
+<label>Preordered bowls (0–50)<input type="number" min="0" max="50" required value="28" id="orders"></label>
+<div class="pair">
+<label>Ready now<input type="number" min="0" max="10000" required value="12" id="stock"></label>
+<label>Prep capacity<input type="number" min="0" max="10000" required value="160" id="capacity"></label>
+</div>
+<label class="check"><input type="checkbox" id="buffer"> Plan for the upper estimate</label>
+<button id="plan">Calculate prep &nbsp; →</button>
+</form>
+<div class="stack">
+<section class="result" aria-live="polite">
+<svg viewBox="0 0 210 150" aria-hidden="true">
+<circle cx="103" cy="78" r="70" fill="#29644b"/>
+<ellipse cx="105" cy="133" rx="60" ry="8" fill="#113f33"/>
+<g fill="#b5d562"><ellipse cx="55" cy="54" rx="21" ry="35" transform="rotate(-35 55 54)"/><ellipse cx="149" cy="52" rx="23" ry="37" transform="rotate(37 149 52)"/></g>
+<ellipse cx="99" cy="65" rx="57" ry="33" fill="#f2d69b"/>
+<g fill="#e9894a"><circle cx="110" cy="47" r="15"/><circle cx="147" cy="65" r="23"/></g>
+<circle cx="78" cy="56" r="21" fill="#faf1d9"/><circle cx="78" cy="56" r="11" fill="#efb339"/>
+<path d="M21 67H189Q181 132 105 132Q29 132 21 67" fill="#fee9c8"/>
+<path d="M25 81H185M29 90H181" stroke="#ce6b42" stroke-width="4"/>
+<rect x="15" y="64" width="180" height="11" rx="5" fill="#fffae6"/>
+</svg>
+<div class="eyebrow" id="summary"></div>
+<div class="amount"><output id="prep"></output> bowls to prep</div>
+<p id="formula"></p><p id="alert"></p>
+<div class="pair metrics"><div>Expected demand<b id="expected"></b></div><div>Planning range<b id="range"></b></div></div>
+</section>
+<section class="analysis">
+<div class="row"><h2>How close was the model?</h2><small>21 test days</small></div>
+<p>Average absolute error in bowls. Lower is better.</p>
+<div class="bar"><span>Forecast</span><meter id="fitMeter" min="0" max="20"></meter><b id="mae"></b></div>
+<div class="bar"><span>Weekday mean</span><meter id="baseMeter" min="0" max="20"></meter><b id="baseline"></b></div>
+<details><summary>How estimates work</summary><p>Ridge regression learns from nine weeks of fictional lunch sales. The last three weeks measure error. The range adds and subtracts the 90th percentile of those errors, with preorders as a floor. It is not a guarantee.</p></details>
+</section>
+</div>
+</div>
+<footer>Synthetic data only · No orders are placed · Review capacity and food safety before service.</footer>
+</main>
+</body></html>
