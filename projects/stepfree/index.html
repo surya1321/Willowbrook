@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>StepFree · River City</title><link rel="stylesheet" href="style.css">
+<script defer src="model.js"></script><script defer src="app.js"></script>
+</head>
+<body>
+<header><div class="brand"><svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="12" fill="#274ec5"/><path d="M7 30L27 10M17 10H28V21M14 31H32" stroke="white" stroke-width="4" fill="none"/></svg>StepFree</div><span class="badge">River City · Fictional network</span></header>
+<main>
+<h1>Find a step-free route</h1>
+<p>Explore how lift outages and travel conditions affect a trip. Simulation only. No live accessibility data.</p>
+<div class="layout">
+<form id="controls">
+<div class="row"><h2>Journey</h2><button id="reset" type="button">Reset</button></div>
+<label for="from">From</label><select id="from"></select>
+<label for="to">To</label><select id="to"></select>
+<fieldset><legend>Lift outages</legend>
+<label><input type="checkbox" id="central"> Central lift closed</label>
+<label><input type="checkbox" id="museum"> Museum lift closed</label></fieldset>
+<fieldset><legend>Conditions</legend>
+<label><input type="checkbox" id="peak"> Peak hours</label>
+<label><input type="checkbox" id="rain"> Rain</label></fieldset>
+</form>
+<section>
+<div class="result" role="status"><strong id="time"></strong><div><b id="route"></b><p id="summary"></p></div></div>
+<svg id="map" viewBox="0 0 640 370" role="img" aria-label="River City network. The stairs between Wharf and Garden are always excluded.">
+<defs><pattern id="blocks" width="48" height="42" patternUnits="userSpaceOnUse" patternTransform="rotate(-15)"><rect width="43" height="37" rx="4" fill="#e4eae9"/></pattern></defs>
+<rect width="640" height="370" fill="#f9faf6"/>
+<rect width="640" height="370" fill="url(#blocks)"/>
+<path d="M78 0H198L180 70L108 90L52 60Z M518 370L508 278L600 250L640 280V370Z" fill="#bfdfc0"/>
+<path d="M280 -40C438 110 222 270 337 410" fill="none" stroke="#a6dcf5" stroke-width="51"/>
+<g id="lines"></g><g id="nodes"></g></svg>
+<div class="key"><span>Chosen route</span><span>Available</span><span>Stairs or closed</span></div>
+<div class="details"><h2>Trip breakdown</h2><div id="legs"></div></div>
+</section>
+</div>
+<footer><b>Delay model · offline</b><span id="mae"></span></footer>
+</main></body></html>
