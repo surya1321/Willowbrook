@@ -43,3 +43,10 @@ test('invalid inputs rejected', () => {
   assert.throws(()=>train([]))
   assert.throws(()=>evaluate(history().slice(1)))
 })
+
+test('extrapolated demand may exceed input limits while quantities stay bounded',()=>{
+  const demand = {expected:10020,high:10030}
+  assert.equal(prepare(demand,{stock:10000,capacity:10,buffer:false}).shortfall,10)
+  for(const key of ['stock','capacity'])assert.throws(()=>prepare(demand,{...limits,[key]:10001}))
+  for(const key of ['high','expected'])assert.throws(()=>prepare({...demand,[key]:Number.MAX_SAFE_INTEGER+1},limits))
+})

@@ -71,8 +71,9 @@
   function prepare({expected, high}, {stock, capacity, buffer}) {
     integer(stock, 10000)
     integer(capacity, 10000)
-    integer(expected, 10000)
-    integer(high, 10000)
+    // The input ceiling applies to observations, not model extrapolations.
+    integer(expected, Number.MAX_SAFE_INTEGER)
+    integer(high, Number.MAX_SAFE_INTEGER)
     if (high < expected || typeof buffer !== 'boolean') throw RangeError('Invalid plan')
     const target = buffer ? high : expected
     const prep = Math.min(capacity, Math.max(0, target - stock))
