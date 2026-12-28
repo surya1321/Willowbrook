@@ -45,14 +45,21 @@ function focusRole(n){
 }
 function highlight(){
  document.querySelectorAll('.identity').forEach(el=>el.classList.toggle('active',el.dataset.name===$('who').value))
- $('focus').textContent=$('who').value
+ $('focus').textContent=titleFor($('who').value)
  $('date').textContent='Day '+report.world.day+' · '+String(report.world.time%24).padStart(2,'0')+':00'
 }
 function locationChange(){route();if(report)inspect()}
 function setup(){
- roles.forEach((n,i)=>{
+ const leads=[1,3,8,10,16,6,13]
+ ;[0,5,...leads,4,2,9,11,12,7,14,15].forEach(i=>{
+  if(i===1||i===4){
+    const heading=document.createElement('h3')
+    heading.textContent=i===1?'Department leads':'Associates'
+    $('roster').append(heading)
+  }
+  const n=roles[i]
   const btn=document.createElement('button'),col=document.createElement('span'),site=document.createElement('small')
-  btn.className='identity';btn.dataset.name=n;site.textContent=sites[i];col.append(n,site);btn.append(face(n),col)
+  btn.className='identity';btn.dataset.name=n;site.textContent=i===0?'Chief · Headquarters':i===5?'Strategy · Executive office':sites[i];col.append(titleFor(n),site);btn.append(face(n),col)
   btn.onclick=()=>{focusRole(n);document.querySelector('#agents .panel').scrollIntoView({block:'nearest'})}
   $('roster').append(btn)
  })
@@ -76,7 +83,7 @@ function setup(){
  }
 }
 const total=2*roles.length*(roles.length-1)
-const short=['Chief','Research','Accts','Budget','Risk','Strategy','Ops','Schedule','Comms','Review','Engineer','QA','DevOps','Admit','Funding','Apply','History']
+const short=['President','Research','Accts','Budget','Risk','CEO','Ops','Schedule','Comms','Review','Engineer','QA','DevOps','Admit','Funding','Apply','History']
 $('seek').max=total-1
 let hovered=-1,showNames=false
 function bubble(x,y,text,active=false){
@@ -99,8 +106,7 @@ function roleLabel(x,y,i){
 }
 $('names').onclick=()=>{showNames=!showNames;$('names').setAttribute('aria-pressed',showNames);draw(performance.now())}
 canvas.addEventListener('pointermove',e=>{
- const bounds=canvas.getBoundingClientRect()
- const n=points.findIndex(([x,y])=>Math.abs(e.offsetX*640/bounds.width-x)<17&&Math.abs(e.offsetY*384/bounds.height-y+7)<16)
+ const n=mapAgent(e,points)
  if(n!==hovered){hovered=n;draw(performance.now())}
 })
 canvas.addEventListener('pointerleave',()=>{hovered=-1;draw(performance.now())})
@@ -121,14 +127,8 @@ function draw(t){
  return
  }
  const m=report.messages[index],a=names.indexOf(m.from),b=names.indexOf(m.to)
- const plaza=stations
  const progress=!playing?1:(1-Math.cos(Math.PI*Math.min(1,Math.max(0,(t-start)/(1100/speed)))))/2
- points=homes.map(([x,y],i)=>{
- const previous=report.messages[index-1]
- const was=previous && [previous.from,previous.to].includes(names[i])?1:0
- const walk=was*(1-progress)+((i===a||i===b)?progress:0)
- return [Math.round(x+(plaza[i][0]-x)*walk),Math.round(y+(plaza[i][1]-y)*walk+(walk>0&&walk<1?Math.sin(t/55):0))]
- })
+ points=homes.map((_,i)=>walkToMeeting(i,m,report.messages[index-1],progress))
  const [x,y]=points[a],[u,v]=points[b]
  if(playing){
     const f=(t%1600)/1600
@@ -142,15 +142,8 @@ function draw(t){
    person(px,py,i,walking?(Math.floor(t/140)%2?1:-1):0)
    roleLabel(px,py,i)
  })
- if(!showNames){
-   for(const i of [2,4,8,10,13]){
-      const [px,py]=points[i]
-      if(i===a||i===b||Math.abs(px-x)<120&&Math.abs(py-y)<47||Math.abs(px-u)<55&&Math.abs(py-v)<38)continue
-      bubble(px,py,short[i].slice(0,2).toUpperCase()+'  ...')
-   }
- }
  const line=m.body.split('\n')[0]
- const phrase=line.length>27?line.slice(0,26).trimEnd()+'…':line
+ const phrase=line.length>21?line.slice(0,20).trimEnd()+'…':line
  if(Math.abs(x-u)>115||Math.abs(y-v)>35)bubble(u,v,short[b]+' ...')
  bubble(x,y,phrase,true)
  if(!showNames){label(x,y+11,short[a],'#ffeb99',ink);label(u,v+11,short[b])}
@@ -166,7 +159,7 @@ function update(){
  const m=report.messages[index]
  $('seek').value=index;setPlay()
  $('round').textContent=m.round===1?'REPORT':'REPLY'
- $('pair').textContent=m.from+' → '+m.to
+ $('pair').textContent=titleFor(m.from)+' → '+titleFor(m.to)
  $('portrait').replaceChildren(face(m.from))
  $('speech').textContent=m.body
  const active=$('feed').querySelector('.active')
@@ -190,12 +183,12 @@ function feed(more=false){
  $('feed').replaceChildren()
  report.messages.forEach((m,i)=>{
  if(who && m.from!==who && m.to!==who)return
- if(![m.from,m.to,m.body].join(' ').toLowerCase().includes($('search').value.trim().toLowerCase()))return
+ if(![m.from,m.to,titleFor(m.from),titleFor(m.to),m.body].join(' ').toLowerCase().includes($('search').value.trim().toLowerCase()))return
  if(++matches>pageSize)return
  const btn=document.createElement('button')
  btn.className='entry'+(index===i?' active':'');btn.dataset.num=i
  const text=document.createElement('span'),role=document.createElement('strong'),to=document.createElement('em'),excerpt=document.createElement('p')
- to.textContent=' to '+m.to;role.append(m.from,to);excerpt.textContent=m.body
+ to.textContent=' to '+titleFor(m.to);role.append(titleFor(m.from),to);excerpt.textContent=m.body
  text.append(role,excerpt);btn.append(face(m.from),text)
  btn.onclick=()=>jump(i)
  $('feed').append(btn)
@@ -227,14 +220,13 @@ function show(r){
  $('mode').textContent=r.mode==='Offline rules'?'AGENT SIMULATION':'IMPORTED MEETING'
  $('goal').textContent=r.input.goal
  $('decision').textContent=r.decision.summary+' — '+r.outputs.Budget.summary+' · '+r.decision.basis.join(' · ')
- $('agent').replaceChildren(new Option('All agents',''),...names.map(n=>new Option(n,n)))
+ $('agent').replaceChildren(new Option('All agents',''),...names.map(n=>new Option(titleFor(n),n)))
  for(const k of Object.keys(sample))document.querySelector('form').elements[k].value=r.input[k]??''
  feed();update();inspect();persist()
 }
 $('agent').onchange=()=>{feed();const first=$('feed').querySelector('button');if(first)first.click()}
 canvas.onclick=e=>{
- const bounds=canvas.getBoundingClientRect()
- const i=points.findIndex(([x,y])=>Math.abs(e.offsetX*640/bounds.width-x)<19&&Math.abs(e.offsetY*384/bounds.height-y)<17)
+ const i=mapAgent(e,points)
  if(i<0)return
  $('who').value=names[i];inspect()
  $('search').value='';$('agent').value=names[i];feed();jump(report.messages.findIndex(m=>m.from===names[i]))
@@ -245,7 +237,7 @@ $('play').onclick=()=>{if(!playing&&index===total-1)index=0;playing=!playing;upd
 const dialog=$('brief')
 $('open').onclick=()=>{jump(index);dialog.showModal()}
 $('close').onclick=()=>dialog.close()
-$('owner').replaceChildren(...roles.map(n=>new Option(n,n)))
+$('owner').replaceChildren(...roles.map(n=>new Option(titleFor(n),n)))
 for(const name of roles){
  const field=document.createElement('input')
  field.placeholder=name+' · reported progress'
@@ -294,7 +286,7 @@ $('file').onchange=async e=>{
  show(r)
  }catch{alert('Choose a meeting JSON created by office.cjs.')}
 }
-$('who').replaceChildren(...roles.map(n=>new Option(n,n)))
+$('who').replaceChildren(...roles.map(n=>new Option(titleFor(n),n)))
 let preserve=false
 function persist(){
  if(preserve){$('storage').textContent='Saved state unreadable. Using session storage only. Download state before closing.';return}
@@ -316,7 +308,7 @@ function statusView(){
  playing=false;dayView=true;setPlay()
  inspect();persist();draw(0)
  const name=$('who').value
- $('portrait').replaceChildren(face(name));$('pair').textContent=name
+ $('portrait').replaceChildren(face(name));$('pair').textContent=titleFor(name)
  $('round').textContent=report.world.people[name].site
  $('speech').textContent=report.world.people[name].task
 }

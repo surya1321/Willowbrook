@@ -1,5 +1,5 @@
 const total=2*roles.length*(roles.length-1)
-const short=['Chief','Research','Accts','Budget','Risk','Strategy','Ops','Schedule','Comms','Review','Engineer','QA','DevOps','Admit','Funding','Apply','History']
+const short=['President','Research','Accts','Budget','Risk','CEO','Ops','Schedule','Comms','Review','Engineer','QA','DevOps','Admit','Funding','Apply','History']
 $('seek').max=total-1
 let dayView=false
 let report,names,index=0,playing=!matchMedia('(prefers-reduced-motion: reduce)').matches,points=[],start=0
@@ -18,14 +18,8 @@ function draw(t){
  return
  }
  const m=report.messages[index],a=names.indexOf(m.from),b=names.indexOf(m.to)
- const plaza=stations
  const progress=!playing?1:(1-Math.cos(Math.PI*Math.min(1,Math.max(0,(t-start)/1250))))/2
- points=homes.map(([x,y],i)=>{
- const previous=report.messages[index-1]
- const was=previous && [previous.from,previous.to].includes(names[i])?1:0
- const walk=was*(1-progress)+((i===a||i===b)?progress:0)
- return [Math.round(x+(plaza[i][0]-x)*walk),Math.round(y+(plaza[i][1]-y)*walk+(walk>0&&walk<1?Math.sin(t/55):0))]
- })
+ points=homes.map((_,i)=>walkToMeeting(i,m,report.messages[index-1],progress))
  const [x,y]=points[a],[u,v]=points[b]
  for(let f=0;f<1;f+=.055)box(x+(u-x)*f,y+(v-y)*f-5,2,2,'#475552')
  let f=playing?(t%1700)/1700:.5
@@ -34,9 +28,9 @@ function draw(t){
  if(i===a||i===b)oval(px,py-5,10,11,i===a?'#ffed67':'#fffce9')
  person(px,py,i)
  const title=short[i]
- label(px,py+9,title,i===a?'#963c26':ink)
+ if(i===a||i===b)label(px,py+10,title,i===a?'#ffe375':cream,ink)
  })
- const phrase=m.body.slice(0,32).split('\n')[0]+(m.body.length>32?'…':'')
+ const phrase=m.body.slice(0,21).split('\n')[0]+(m.body.length>21?'…':'')
  label(Math.min(547,Math.max(93,x)),y-30,phrase,cream,ink)
  box(x-2,y-28,5,3,cream);box(x-1,y-25,2,2,cream)
 }
@@ -51,7 +45,7 @@ function update(){
  const m=report.messages[index]
  $('seek').value=index;$('play').textContent=playing?'Pause':'Play'
  $('round').textContent=m.round===1?'01 / SHARING REPORTS':'02 / PEER RESPONSES'
- $('pair').textContent=m.from+' → '+m.to
+ $('pair').textContent=titleFor(m.from)+' → '+titleFor(m.to)
  $('speech').textContent=m.body
  $('count').textContent=(index+1)+' / '+total
 }
@@ -66,7 +60,7 @@ function feed(more=false){
  if(who && m.from!==who && m.to!==who)return
  if(++matches>pageSize)return
  const btn=document.createElement('button'),title=document.createElement('b')
- title.textContent=m.id+' · '+m.from+' → '+m.to
+ title.textContent=m.id+' · '+titleFor(m.from)+' → '+titleFor(m.to)
  btn.append(title,m.body.slice(0,75)+(m.body.length>75?'…':''))
  btn.onclick=()=>jump(i)
  $('feed').append(btn)
@@ -94,14 +88,13 @@ function show(r){
  $('mode').textContent=r.mode.toUpperCase()+' · 17 AGENTS · MEETING REPLAY'
  $('goal').textContent=r.input.goal
  $('decision').textContent=r.decision.summary+' — '+r.outputs.Budget.summary+' · '+r.decision.basis.join(' · ')
- $('agent').replaceChildren(new Option('All agents',''),...names.map(n=>new Option(n,n)))
+ $('agent').replaceChildren(new Option('All agents',''),...names.map(n=>new Option(titleFor(n),n)))
  for(const k of Object.keys(sample))document.querySelector('form').elements[k].value=r.input[k]??''
  feed();update();inspect();persist()
 }
 $('agent').onchange=feed
 canvas.onclick=e=>{
- const bounds=canvas.getBoundingClientRect()
- const i=points.findIndex(([x,y])=>Math.abs(e.offsetX*640/bounds.width-x)<19&&Math.abs(e.offsetY*384/bounds.height-y)<17)
+ const i=mapAgent(e,points)
  if(i<0)return
  $('who').value=names[i];inspect()
  $('agent').value=names[i];feed();if(dayView){draw(0);return}jump(report.messages.findIndex(m=>m.from===names[i]))
@@ -112,7 +105,7 @@ $('play').onclick=()=>{if(!playing&&index===total-1)index=0;playing=!playing;upd
 const dialog=document.querySelector('dialog')
 $('open').onclick=()=>{jump(index);dialog.showModal()}
 $('close').onclick=()=>dialog.close()
-$('owner').replaceChildren(...roles.map(n=>new Option(n,n)))
+$('owner').replaceChildren(...roles.map(n=>new Option(titleFor(n),n)))
 for(const name of roles){
  const field=document.createElement('input')
  field.placeholder=name+' · reported progress'
@@ -161,7 +154,7 @@ $('file').onchange=async e=>{
  show(r)
  }catch{alert('Choose a meeting JSON created by office.cjs.')}
 }
-$('who').replaceChildren(...roles.map(n=>new Option(n,n)))
+$('who').replaceChildren(...roles.map(n=>new Option(titleFor(n),n)))
 let preserve=false
 function persist(){
  if(preserve){$('storage').textContent='Saved state unreadable. Using session storage only. Download state before closing.';return}
