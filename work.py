@@ -151,14 +151,21 @@ def main(scope="all", goal="", *, daily=False):
         lines.extend(["## Interpretation","Stanford lists the entry quarter, opening date, application deadline and decision month in that order. Georgia Tech specifies recurring dates. Confirm the intake before applying. The examples do not establish eligibility.","No paid model or notification API calls were made by this collector."])
     state="complete" if all(x=="ok" for x in results.values()) else "partial"
     path=folder/"work.md"
-    path.write_text("\n\n".join(lines)+"\n")
-    db.execute("UPDATE runs SET status=? WHERE id=?",(state,key))
-    db.commit()
-    db.close()
     packet=dict(id=key, scope=scope, goal=goal, started=now.isoformat(), revision=revision, updates=updates, results=results)
-    tmp=folder/'packet.json'
-    tmp.write_text(json.dumps(packet))
-    tmp.replace(root/'latest.json')
+    # A scheduled retry trusts the database. Never mark complete before publication.
+    published = False
+    try:
+        path.write_text("\n\n".join(lines)+"\n")
+        tmp=folder/'packet.json'
+        tmp.write_text(json.dumps(packet))
+        tmp.replace(root/'latest.json')
+        published = True
+    finally:
+        if not published:
+            state = "publish_failed"
+        with db:
+            db.execute("UPDATE runs SET status=? WHERE id=?",(state,key))
+        db.close()
     print(json.dumps(dict(status=state,results=results,record=str(path))))
     return int(state!="complete")
 

@@ -37,3 +37,7 @@ This workflow uses no separate paid inference endpoint by default. The ChatGPT t
 ## Verification
 
 Run node --test core.test.cjs and python -m pytest -q. Docker verifies only the committed core, not the host-side tests. A release should include evidence files separately from publishable source. No public-facing data bridge, GitHub repository creation, or automatic deployment is implied.
+
+## Interrupted publication
+
+A failed replacement of latest.json previously left a complete SQLite run and a stale packet. The collector now records completion only after the Markdown and packet writes succeed. A write failure leaves the prior packet intact and records publish_failed when SQLite is writable. A hard stop can leave started. Both statuses make a same-day repeat exit unsuccessfully without repeating the checks. Inspect the run folder, correct storage problems and use a manual focused check to publish fresh evidence before running the meeting. The daily reservation stays in place.

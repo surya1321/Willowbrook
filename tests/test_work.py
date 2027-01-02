@@ -66,3 +66,29 @@ def test_failed_daily_attempt_stays_visible(tmp_path, monkeypatch):
     for _ in range(2):
         assert work.main("qa", "check core", daily=True) == 1
     assert len(list((tmp_path / "runtime" / "work").glob("*/work.md"))) == 1
+
+
+def test_interrupted_publication_never_reports_success(tmp_path, monkeypatch):
+    monkeypatch.setattr(work, "ROOT", tmp_path)
+    monkeypatch.setattr(work, "command", lambda *args: b"abc123")
+    calls = []
+    monkeypatch.setattr(work, "isolated_tests", lambda rev: calls.append(rev) or "# pass 6")
+    root = tmp_path / "runtime/work"
+    root.mkdir(parents=True)
+    latest = root / "latest.json"
+    latest.write_text('{"id":"old"}')
+
+    def interrupt(source, destination):
+        assert destination == latest
+        raise OSError("publication interrupted")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(Path, "replace", interrupt)
+        with pytest.raises(OSError, match="publication interrupted"):
+            work.main("qa", "verify", daily=True)
+
+    assert latest.read_text() == '{"id":"old"}'
+    assert work.main("qa", "verify", daily=True) == 1
+    assert calls == ["abc123"]
+    with sqlite3.connect(root / "history.sqlite") as db:
+        assert db.execute("SELECT status FROM runs").fetchone() == ("publish_failed",)
