@@ -47,3 +47,8 @@ nav a.current{border-color:#33826c}footer{color:#375c59}
 @media(max-width:400px){#timeline button:not(#play){padding:3px}#count{font-size:.75rem}#timeline{padding:6px}#seek{min-width:30px}#open{font-size:.875rem}#open i{display:none}.brand{font-size:1.21rem}#roster{grid-template-columns:1fr}}
 #timeline #names[aria-pressed=true]{background:#d2efdb;color:#075739}
 @media(max-width:420px){#timeline #names{padding:3px}#count{font-size:.75rem}#seek{margin:0;min-width:24px}}
+
+#roster h3{grid-column:1/-1;margin:6px 0 0;font-size:1rem}
+#roster .identity:nth-child(-n+2){grid-column:1/-1;justify-self:center;width:min(100%,260px);border:2px solid #375573;background:#e7f4ff;position:relative}
+#roster .identity:first-child{background:#fff0b5;border-color:#965241;width:min(100%,310px)}
+#roster .identity:nth-child(2)::before{content:"";position:absolute;height:10px;width:3px;left:50%;top:-12px;background:#395960}
