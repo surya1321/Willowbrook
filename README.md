@@ -1,4 +1,6 @@
 # Willowbrook
+[GradPath Desk](gradpath/README.md) imports a shortlist, tracks deadlines and costs, and exports a private brief. Run `python gradpath/desk.py` to start.
+
 [Explore the public simulation](https://willowbrook-agent-town.jovialbox1024.chatgpt.site) or [run the evidence tools](WORK.md). The public map cannot read your local priorities.
 See [WORK.md](WORK.md) for the private work runner, real evidence, and API limits.
 

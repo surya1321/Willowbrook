@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GradPath Desk</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f6ef;color:#183f39;font:16px/1.5 system-ui,sans-serif}
+main,header{max-width:1110px;margin:auto;padding:24px}header,.row,nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header{justify-content:space-between;border-bottom:1px solid #d3ded6}header strong{font-size:21px}header span,small{font-size:13px;color:#526b62}
+.hero{position:relative;overflow:hidden;background:#d5eee1;border-radius:22px;padding:30px;margin-bottom:20px}
+h1,h2,h3,p{margin:0 0 8px}h1{font: bold clamp(32px,5vw,54px)/1.1 Georgia;letter-spacing:-1px}
+.hero p{max-width:65%}svg{position:absolute;right:0;bottom:0;width:32%}
+button,input,select,textarea{font:inherit;border:1px solid #bdccc3;border-radius:9px;padding:9px 12px;max-width:100%;color:inherit;background:white}
+button{cursor:pointer;font-weight:600}button:hover{border-color:#176e59}button.primary,button.active{color:white;background:#165947}
+button:disabled{opacity:.5;cursor:default}label{display:grid;gap:4px;font-size:14px;font-weight:600}
+form,article,.box{background:#fff;border:1px solid #dae2da;border-radius:15px;padding:20px;margin-bottom:14px}
+form.row{align-items:end}form label:first-child{flex:1;min-width:180px}#cap{width:155px}
+nav{margin:22px 0 16px}nav button{border-radius:24px}#summary{font-weight:600;margin-left:auto}
+article{display:grid;grid-template-columns:1.35fr 1fr;gap:20px;overflow-wrap:anywhere}
+h2{font-size:21px}a{color:#126856}mark{display:inline-block;border-radius:6px;background:#dfefe7;padding:3px 9px;color:inherit;font-size:14px;margin:5px 0}
+.warn{background:#ffe7bd;color:#713d06}textarea{width:100%;resize:vertical;margin:8px 0}#msg{color:#a33c1e}
+.branch{border-left:2px solid #acd5be;padding-left:18px;margin:10px 0 10px 8px}.box{overflow-wrap:anywhere}
+@media(max-width:700px){*{min-width:0}input[type=file],textarea,form label:first-child{width:100%}form label:first-child{flex-basis:100%}button{overflow-wrap:anywhere}article{padding:14px}header .row{width:100%}main,header{padding:14px}article{grid-template-columns:1fr}svg{display:none}.hero p{max-width:none}.hero{padding:22px}#summary{width:100%}}
+</style>
+<header><strong>▰ &nbsp; GradPath Desk</strong><span>WILLOWBROOK &nbsp; / &nbsp; LOCAL WORKSPACE</span>
+<div class="row"><button id="report" disabled>Save Markdown</button><button id="brief" disabled>Export brief ↓</button></div></header>
+<main>
+<section class="hero">
+<svg viewBox="0 0 200 100" aria-hidden="true" shape-rendering="crispEdges">
+<circle cx="151" cy="36" r="26" fill="#ffcb65"/><path fill="#7ecbb0" d="M0 100V81H20V66H40V52H75V64H110V76H165V55H200V100Z"/>
+<path fill="#fff7da" d="M70 48H150V94H70Z"/><path fill="#236453" d="M58 50V42H73V34H88V26H101V18H118V26H132V34H147V42H162V50ZM102 70H118V94H102ZM78 57H88V69H78ZM132 57H142V69H132Z"/>
+<path stroke="#f5ad52" stroke-width="5" d="M110 14V3H124V8H110"/><path fill="#449579" d="M0 90H58V96H168V87H200V100H0ZM40 96V78H31V60H37V50H52V60H58V78H49V96Z"/></svg>
+<h1>Your admissions desk</h1><p>Bring your GradPath shortlist here to check dates, compare annual costs and track your next steps.</p></section>
+<form class="row" id="import">
+<label>GradPath shortlist · CSV<input type="file" accept=".csv" id="file"></label>
+<label>Annual limit · USD<input id="cap" inputmode="decimal" required placeholder="Enter budget"></label>
+<button class="primary">Save plan</button><button type="button" id="sample">Try example</button>
+</form>
+<small>Use Export CSV in GradPath. A new file replaces your shortlist. Leave it blank to update only the budget.</small>
+<p id="msg" role="alert"></p>
+<nav><button class="active">Worklist</button><button>Team</button><button>History</button><span id="summary"></span></nav>
+<section id="view"></section>
+</main><script src="app.js"></script></html>
