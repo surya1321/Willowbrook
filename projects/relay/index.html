@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Relay · Support inbox</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="model.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <header><div class="wrap row">
+    <div class="brand"><svg viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="11" fill="currentColor"/><path fill="white" d="M7 12h11l-4-5h6l9 8H7zm22 12H18l4 5h-6l-9-8h22z"/></svg>Relay</div>
+    <span class="local">Offline model</span>
+    <button id="export" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>Export JSON</button>
+  </div></header>
+  <main class="wrap">
+    <div class="row title"><div><h1>Support inbox</h1><p id="counts"></p></div>
+      <button class="primary" id="newTicket"><span aria-hidden="true">＋</span> New ticket</button>
+    </div>
+    <div class="layout">
+      <section class="queue panel" aria-label="Tickets">
+        <nav aria-label="Filter tickets" id="tabs">
+          <button aria-pressed="true">All</button><button aria-pressed="false">Pending</button><button aria-pressed="false">Decided</button>
+        </nav>
+        <div id="list"></div>
+      </section>
+      <article class="panel" id="detail">
+        <div class="row"><span id="reference"></span><span id="status"></span></div>
+        <h2 id="subject"></h2>
+        <div id="author"></div>
+        <p id="message"></p>
+        <section class="evidence">
+          <h3><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 3 2 7 7 2-7 2-2 7-2-7-7-2 7-2zm9-1v6m-3-3h6"/></svg> Model suggestion</h3>
+          <div class="row scoreline"><strong id="suggestion"></strong><span id="score"></span></div>
+          <div class="track"><div id="bar"></div></div>
+          <div id="keywords"></div>
+          <small>Scores indicate match strength, not probability.</small>
+        </section>
+        <form id="decision">
+          <label for="team">Your routing decision</label>
+          <div class="row"><select id="team" required></select><button class="primary" id="confirm">Confirm team</button></div>
+        </form>
+      </article>
+      <div class="panel blank" id="empty" hidden>Select another filter to see tickets.</div>
+    </div>
+    <p id="notice" role="status"></p>
+    <footer>Five fictional tickets included. Decisions stay in this tab until reload. Export before leaving. No messages are sent.</footer>
+  </main>
+  <dialog id="compose" aria-labelledby="dialogTitle">
+    <form id="ticketForm">
+      <h2 id="dialogTitle">New ticket</h2>
+      <label for="ticketText">Customer message</label>
+      <textarea id="ticketText" rows="6" placeholder="Tell us what happened…" required maxlength="3000"></textarea>
+      <small>The model runs locally. Avoid including personal information.</small>
+      <div class="row"><button id="cancel" type="button">Cancel</button><button id="addTicket" class="primary">Add ticket</button></div>
+    </form>
+  </dialog>
+</body>
+</html>
