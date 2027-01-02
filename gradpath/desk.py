@@ -92,10 +92,22 @@ def set_budget(db, cap):
                        f"annual limit changed from {money(previous)} to {money(cap)}")
 
 
+class StalePlan(ValueError):
+    pass
+
+
+def revision(db):
+    # Every successful change appends at least one event in the same transaction.
+    return db.execute("SELECT COALESCE(MAX(rowid), 0) FROM log").fetchone()[0]
+
+
 def update(db, data):
     if not isinstance(data, dict):
         raise ValueError("Expected a JSON object.")
     with db:
+        db.execute("BEGIN IMMEDIATE")
+        if type(data.get("version")) is not int or data["version"] != revision(db):
+            raise StalePlan("Saved plan changed. Copy your edits, reload and review before saving.")
         if "csv" in data:
             if not isinstance(data["csv"], str):
                 raise ValueError("Expected CSV text.")
@@ -166,6 +178,13 @@ def finance(item, cap):
 
 
 def plan(db, today):
+    # Keep the version, costs and rows on the same snapshot across concurrent edits.
+    with db:
+        db.execute("BEGIN")
+        return _snapshot(db, today)
+
+
+def _snapshot(db, today):
     cap = (db.execute("SELECT cap FROM settings").fetchone() or (0,))[0]
     rows = []
     for key, data, stage, note in db.execute("SELECT * FROM items"):
@@ -185,7 +204,7 @@ def plan(db, today):
                 days if days is not None and days >= 0 else 9999999, row["school"])
     rows.sort(key=priority)
     history = db.execute("SELECT stamp,event FROM log ORDER BY rowid DESC LIMIT 100").fetchall()
-    return dict(cap=f"{cap / 100:.2f}", date=today.isoformat(), rows=rows, history=history, team=TEAM)
+    return dict(version=revision(db), cap=f"{cap / 100:.2f}", date=today.isoformat(), rows=rows, history=history, team=TEAM)
 
 
 def brief(plan):
@@ -252,6 +271,8 @@ class Handler(BaseHTTPRequestHandler):
                 db.close()
             current.update(report=markdown(current), brief=brief(current))
             return self.reply(200, json.dumps(current), "application/json")
+        except StalePlan as error:
+            return self.reply(409, str(error))
         except (ValueError, csv.Error, RecursionError) as error:
             return self.reply(400, str(error))
         except sqlite3.Error:

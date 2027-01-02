@@ -32,7 +32,7 @@ async function request(data) {
 function render() {
   const view = $('view')
   view.replaceChildren()
-  const rows = current.rows
+  const {rows, version} = current
   $('summary').textContent = rows.length + ' programs · ' +
     rows.filter(r => r.urgent && r.stage !== 'Done').length + ' due within 30 days'
   if (tab === 'Team') {
@@ -83,7 +83,7 @@ function render() {
     select.setAttribute('aria-label', 'Status for ' + r.program)
     for (const stage of ['To review','In progress','Blocked','Done']) el(select, 'option', stage)
     select.value = r.stage
-    el(controls, 'button', 'Save', 'primary').onclick = () => request({id:r.id,stage:select.value,note:note.value})
+    el(controls, 'button', 'Save', 'primary').onclick = () => request({version,id:r.id,stage:select.value,note:note.value})
   }
 }
 document.querySelectorAll('nav button').forEach(button => button.onclick = () => {
@@ -98,13 +98,13 @@ $('import').onsubmit = async e => {
   const file = $('file').files[0]
   if (file && current?.rows.length && !confirm('Replace the current shortlist?')) return
   if (file && file.size > 3500000) { $('msg').textContent = 'File exceeds 3.5 MB.'; return }
-  const data = {cap:$('cap').value}
+  const data = {version:current?.version,cap:$('cap').value}
   if (file) data.csv = await file.text()
   await request(data)
 }
 $('sample').onclick = () => {
   if (current?.rows.length && !confirm('Replace the current shortlist with examples?')) return
-  request({cap:'30000',csv:'University,Program,Campus,Sheet total USD,Date or planning estimate,Date basis,Sources\nExample Hills,MS Computing,West,28500,Rolling,Recurring,\nExample Grove,MS Data Science,North,34000,2027-02-01,Planning estimate,'})
+  request({version:current?.version,cap:'30000',csv:'University,Program,Campus,Sheet total USD,Date or planning estimate,Date basis,Sources\nExample Hills,MS Computing,West,28500,Rolling,Recurring,\nExample Grove,MS Data Science,North,34000,2027-02-01,Planning estimate,'})
 }
 for (const id of ['report','brief']) $(id).onclick = async () => {
   $('msg').textContent = ''
@@ -118,7 +118,7 @@ for (const id of ['report','brief']) $(id).onclick = async () => {
     a.click()
     setTimeout(() => URL.revokeObjectURL(a.href), 1000)
     if (saved.report !== current.report) {
-      $('msg').textContent = 'Exported the latest saved plan. Reload to see changes after saving your edits.'
+      $('msg').textContent = 'Exported the latest saved plan. Copy your edits and reload to review the changes.'
     }
   } catch (error) { $('msg').textContent = error.message }
 }

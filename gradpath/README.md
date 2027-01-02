@@ -39,3 +39,7 @@ Previously a budget edit could leave a newly over-budget program marked Done and
 ### Exporting from an older tab
 
 An older tab could download a budget that another tab had already changed. Both Markdown and JSON downloads now request a fresh saved plan, including current countdowns. The export leaves unsaved fields in place and excludes them from the file. If the server is unreachable, the download stops and shows an error. Reload to refresh the worklist after recording any outstanding edits.
+
+### Editing in more than one tab
+
+Every save, budget change and import must include the integer `version` returned by the last `GET /plan` or successful save. The server checks it inside a SQLite write transaction. A missing or stale version returns HTTP 409 and leaves the saved plan and history unchanged. Copy any unsaved notes, reload and check the new budget or program details before saving again. A successful write in any tab invalidates older versions across the whole shortlist.

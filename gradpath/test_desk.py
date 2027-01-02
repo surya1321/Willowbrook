@@ -9,10 +9,14 @@ TODAY = date(2027, 1, 1)
 CSV = '\ufeff' + ','.join(desk.FIELDS) + '\r\n"University, A",CS,Main,5000.01,2027-01-03,Confirmed,https://example.org\r\nB,IT,West,Unknown,2027-01-02,Prior cycle,\r\n'
 
 
+def save(db, data):
+    desk.update(db, dict(data, version=desk.revision(db)))
+
+
 @pytest.fixture
 def db(tmp_path):
     connection = desk.connect(tmp_path / "desk.db")
-    desk.update(connection, dict(csv=CSV, cap="5000"))
+    save(connection, dict(csv=CSV, cap="5000"))
     yield connection
     connection.close()
 
@@ -33,20 +37,20 @@ def test_hierarchy_and_priority(db):
 def test_bad_csv_rolls_back(db, bad):
     before = desk.plan(db, TODAY)
     with pytest.raises(ValueError):
-        desk.update(db, dict(csv=bad, cap="100"))
+        save(db, dict(csv=bad, cap="100"))
     assert before == desk.plan(db, TODAY)
 
 
 def test_history_reopen_and_reimport(db, tmp_path):
     key = desk.plan(db, TODAY)["rows"][0]["id"]
     with pytest.raises(ValueError):
-        desk.update(db, dict(id=key, stage="Blocked"))
-    desk.update(db, dict(id=key, stage="Blocked", note="Missing transcript"))
+        save(db, dict(id=key, stage="Blocked"))
+    save(db, dict(id=key, stage="Blocked", note="Missing transcript"))
     db.close()
     other = desk.connect(tmp_path / "desk.db")
-    desk.update(other, dict(csv=CSV, cap="0"))
+    save(other, dict(csv=CSV, cap="0"))
     assert desk.plan(other, TODAY)["rows"][0]["stage"] == "Blocked"
-    desk.update(other, dict(csv=CSV.replace("5000.01", "0"), cap="0"))
+    save(other, dict(csv=CSV.replace("5000.01", "0"), cap="0"))
     current = desk.plan(other, TODAY)
     assert current["rows"][0]["stage"] == "To review"
     assert current["rows"][0]["risk"] is False
@@ -67,14 +71,14 @@ run(JSON.parse(require('fs').readFileSync(0,'utf8'))).then(r=>{
 
 @pytest.mark.parametrize("reimport", [False, True])
 def test_budget_crossing_reopens_completed_review(db, reimport):
-    desk.update(db, {"cap": "6000"})
+    save(db, {"cap": "6000"})
     first, other = desk.plan(db, TODAY)["rows"]
-    desk.update(db, dict(id=first["id"], stage="Done", note="Checked costs"))
-    desk.update(db, dict(id=other["id"], stage="Blocked", note="Awaiting quote"))
+    save(db, dict(id=first["id"], stage="Done", note="Checked costs"))
+    save(db, dict(id=other["id"], stage="Blocked", note="Awaiting quote"))
     extra = {"csv": CSV} if reimport else {}
-    desk.update(db, dict(cap="5000.01", **extra))
+    save(db, dict(cap="5000.01", **extra))
     assert desk.brief(desk.plan(db, TODAY))["updates"]["Funding"] == "B / IT · Verify annual cost"
-    desk.update(db, dict(cap="5000", **extra))
+    save(db, dict(cap="5000", **extra))
     plan = desk.plan(db, TODAY)
     indexed = {r["id"]: r for r in plan["rows"]}
     changed, blocked = indexed[first["id"]], indexed[other["id"]]
@@ -87,8 +91,37 @@ def test_budget_crossing_reopens_completed_review(db, reimport):
 
 def test_newly_affordable_program_returns_to_review(db):
     for row in desk.plan(db, TODAY)["rows"]:
-        desk.update(db, dict(id=row["id"], stage="Done"))
-    desk.update(db, dict(cap="5000.01"))
+        save(db, dict(id=row["id"], stage="Done"))
+    save(db, dict(cap="5000.01"))
     known, unknown = desk.plan(db, TODAY)["rows"]
     assert known["cost"] == 500001 and known["stage"] == "To review"
     assert unknown["cost"] is None and unknown["stage"] == "Done"
+
+
+def test_stale_tab_cannot_overwrite_reopened_review(db, tmp_path):
+    save(db, dict(cap="6000"))
+    key = desk.plan(db, TODAY)["rows"][0]["id"]
+    save(db, dict(id=key, stage="Done", note="Initial review"))
+    old = desk.plan(db, TODAY)
+    second = desk.connect(tmp_path / "desk.db")
+    try:
+        desk.update(second, dict(version=old["version"], cap="5000"))
+    finally:
+        second.close()
+    reopened = desk.plan(db, TODAY)
+    assert reopened["rows"][0]["stage"] == "To review"
+    assert reopened["version"] > old["version"]
+    for change in (dict(id=key, stage="Done"), dict(cap="8000"), dict(csv=CSV, cap="7000")):
+        with pytest.raises(desk.StalePlan):
+            desk.update(db, dict(change, version=old["version"]))
+        assert desk.plan(db, TODAY) == reopened
+    desk.update(db, dict(version=reopened["version"], id=key, stage="Done", note="Reviewed change"))
+    assert desk.plan(db, TODAY)["version"] > reopened["version"]
+
+
+def test_version_required_and_cannot_be_boolean(db):
+    assert desk.plan(db, TODAY)["version"] == 1
+    for change in ({}, {"version": True}, {"version": 1.0}, {"version": "1"}):
+        with pytest.raises(desk.StalePlan):
+            desk.update(db, dict(change, cap="8000"))
+    assert desk.plan(db, TODAY)["version"] == 1
