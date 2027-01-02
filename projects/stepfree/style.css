@@ -1,0 +1,26 @@
+*{box-sizing:border-box}
+body{margin:0;background:#f3f6fa;color:#132a45;font:16px/1.45 system-ui,sans-serif}
+header,.brand,.row,.key,footer,.result{display:flex;align-items:center;gap:12px}
+header,footer,.row{justify-content:space-between}
+header{background:white;padding:16px max(5%,calc((100% - 1100px)/2));border-bottom:1px solid #dde4ed}
+.brand{font-size:23px;font-weight:850;letter-spacing:-1px}.badge{background:#e7effc;color:#284994;border-radius:18px;font-size:14px;padding:6px 12px;font-weight:600}
+main{width:min(90%,1100px);margin:30px auto}
+h1,h2,p{margin:0}h1{font-size:clamp(29px,4vw,42px);letter-spacing:-1.5px}
+h2,legend{font-size:18px;font-weight:730}p,footer{color:#526579}
+.layout{display:grid;grid-template-columns:290px 1fr;align-items:start;gap:22px;margin:25px 0}
+form,section{min-width:0;border:1px solid #dce4ed;border-radius:20px;background:white;overflow:hidden;box-shadow:0 5px 12px #19497c08}
+form,.details{padding:22px}button,select{font:inherit;cursor:pointer;color:inherit}
+button{background:#e8effe;border:0;padding:6px 14px;color:#2248bd;border-radius:9px;font-weight:600}
+select{padding:11px;width:100%;border:1px solid #bbcbdc;border-radius:9px;background:white}
+label{display:flex;align-items:center;gap:9px;cursor:pointer;margin:12px 0 5px}
+fieldset{border:none;margin:22px 0 0;padding:0}legend{padding:0}input{accent-color:#274ec5;width:20px;height:20px;margin:0}
+:focus-visible{outline:3px solid #d57900;outline-offset:2px}
+.result{background:#203f9e;color:white;padding:22px;gap:20px}.result p{color:#d7e4ff;font-size:14px;margin-top:5px}
+#time{font-size:28px;letter-spacing:-1px;white-space:nowrap}
+#map{display:block;width:100%;height:auto}
+.key{justify-content:center;flex-wrap:wrap;padding:14px;font-size:13px;border-bottom:1px solid #dbe4ed}
+.key span:before{content:"";display:inline-block;width:22px;border-top:5px solid #274ec5;margin-right:6px;vertical-align:middle}
+.key span:nth-child(2):before{border-color:#7b8996}.key span:last-child:before{border-top:4px dashed #b54333}
+#legs .row{margin-top:9px;font-size:15px}#legs .row span:last-child{font-variant-numeric:tabular-nums}
+footer{font-size:14px;flex-wrap:wrap}
+@media(max-width:830px){.layout{grid-template-columns:1fr}form{display:grid;grid-template-columns:1fr 1fr;gap:7px}form .row,select,form>label{grid-column:1/-1}fieldset{min-width:0}input{flex-shrink:0}header{padding:14px 5%}.badge{font-size:12px}.brand{font-size:19px}form{padding:16px}fieldset label{font-size:14px}.result{align-items:start;flex-direction:column;gap:4px}.key{gap:6px;font-size:12px}}
