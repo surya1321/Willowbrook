@@ -32,3 +32,16 @@ jobs:
           path: runtime/work/*/work.md
           retention-days: 14
           if-no-files-found: error
+      - name: Send optional WhatsApp check summary
+        if: >-
+          always() && !cancelled() && github.ref == 'refs/heads/main' &&
+          github.run_attempt == 1 && vars.WILLOWBROOK_WHATSAPP == '1'
+        env:
+          WILLOWBROOK_WHATSAPP: ${{ vars.WILLOWBROOK_WHATSAPP }}
+          WHATSAPP_TOKEN: ${{ secrets.WHATSAPP_TOKEN }}
+          WHATSAPP_PHONE_ID: ${{ secrets.WHATSAPP_PHONE_ID }}
+          WHATSAPP_TO: ${{ secrets.WHATSAPP_TO }}
+          WHATSAPP_API_VERSION: ${{ vars.WHATSAPP_API_VERSION }}
+          WHATSAPP_TEMPLATE: ${{ vars.WHATSAPP_TEMPLATE }}
+          WHATSAPP_LANGUAGE: ${{ vars.WHATSAPP_LANGUAGE }}
+        run: python3 whatsapp.py

@@ -74,3 +74,25 @@ On a date later than brief.json's last edit the runner omits old progress update
 ~~~
 
 The once-per-date guarantee covers one healthy local archive. A power interruption before publication can leave an incomplete run. Review provider charges before retries. Use one active host only. Keep the runtime directory outside synced public folders.
+
+## Daily checks and optional WhatsApp
+
+GitHub Actions starts the Daily evidence job at 04:17 UTC (09:47 India time). GitHub may delay scheduled runs. The runner stops after each job. It reads public inputs and uploads the Markdown record. It does not host a persistent API. The separate owner-configured ChatGPT automation can write code, run tests and propose changes via review branches. Neither the public town nor cloning this project installs that automation.
+
+To receive a summary of a scheduled or manually dispatched check on main, use the [Meta WhatsApp Cloud API](https://developers.facebook.com/docs/whatsapp/cloud-api/). This is an optional business integration. Use a registered sender, an opted-in personal destination and an approved template with one positional body value and no other parameters. For example, request approval for “Willowbrook daily checks — {{1}}. See the run for details.” The value contains QA status, admission source counts and the public run URL. No meeting text, private goal or code is sent.
+
+In GitHub Settings → Secrets and variables → Actions, configure these only after reviewing Meta pricing.
+
+| Type | Name | Value |
+| --- | --- | --- |
+| Secret | WHATSAPP_TOKEN | Meta access token with WhatsApp messaging permission |
+| Secret | WHATSAPP_PHONE_ID | Sender phone number ID from Meta |
+| Secret | WHATSAPP_TO | Recipient with country code, digits only |
+| Variable | WHATSAPP_API_VERSION | Supported Graph API version including the v prefix |
+| Variable | WHATSAPP_TEMPLATE | Approved template name |
+| Variable | WHATSAPP_LANGUAGE | Approved language code such as en_US |
+| Variable | WILLOWBROOK_WHATSAPP | Set to 1 last to enable sending. Remove to disable. |
+
+Keep secrets out of the repository, issues, logs and chat. Each new run may send one billable message, including a manual dispatch. Re-running a job skips delivery. A timeout leaves acceptance unknown. Check Meta before starting another run. An API message ID indicates acceptance only. Delivery receipts require a webhook and are outside this workflow. If the collector could not write evidence, no message is sent. Review failed jobs in Actions.
+
+For offline verification run `python -m pytest -q tests/test_whatsapp.py`. Tests use a mocked transport and no credentials.
